@@ -7,6 +7,8 @@ A personal workout planner and tracker that runs on iPhone as a home-screen web 
 ## What it does
 
 - **Coaches you**: a 4-week block (Base, Build, Peak, Deload), effort targets for every session, and a check-in after each workout that adjusts that day next week.
+- **Blends your favourite styles**: strength training, HIIT, Zumba-style dance cardio, yoga, Pilates, boxing and stretching, with strength days kept in when your goal or health needs them.
+- **Checks your progress every two weeks**: a short fitness test (push-ups, squats, a hold), weight, waist, energy, sleep and any new pain. The coach then moves your level up or down, swaps out moves that hurt, adds a recovery week when you're run down, and rotates in new exercises.
 - **Custom workouts**: pick exercises, reps or time, rounds or sets, rest, and which days they show up.
 - **Plans your week** from your age, height, weight, fitness level, goal, health conditions, equipment, training days and session length.
 - **Picks a format** (timed circuit, Tabata, strength sets, low-impact circuit or mobility flow) and explains why.

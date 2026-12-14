@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Workout Tracker App</title>
-<meta name="claude:search" content="A personal workout planner and tracker for iPhone. You answer questions about your goal, fitness level, health conditions, equipment and training days, and it builds a coached weekly plan with a suggested format such as circuits, Tabata, strength sets or a mobility flow, progressing over 4-week blocks. You can also build custom workouts by picking exercises, reps and rounds. A full-screen tracker then runs each exercise and rest with big countdown timers, spoken cues, beeps and links to form guides and videos.">
+<meta name="claude:search" content="A personal workout planner and tracker for iPhone. You answer questions about your goal, fitness level, health conditions, equipment and training days, and it builds a coached weekly plan with a suggested format such as circuits, Tabata, strength sets or a mobility flow, progressing over 4-week blocks. You can also build custom workouts by picking exercises, reps and rounds, blend styles like dance cardio, yoga, Pilates and boxing, and do a progress check every two weeks that adjusts the plan. A full-screen tracker then runs each exercise and rest with big countdown timers, spoken cues, beeps and links to form guides and videos.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -213,6 +213,44 @@ const EXR=[
 ['rope','Skipping rope','cardio','rope','hi','time','Small hops, wrists turn the rope, elbows close to the body.'],
 ['box','Shadow boxing','cardio','','','time','Soft knees, guard up, punch and rotate through the hips.'],
 ['rower','Rowing machine','cardio','gym','','time','Legs, then body, then arms. Reverse on the way back.'],
+['stepclap','Step-touch with clap','dance','','easy','time','Step side to side and clap on each touch, with a little bounce in the knees.'],
+['grapevine','Grapevine','dance','','','time','Step side, cross behind, step side, tap. Swing the arms with it.'],
+['salsa','Salsa basic','dance','','','time','Rock forward and back on the count, let the hips move naturally.'],
+['merengue','Merengue march','dance','','easy','time','March on the spot with soft knees and a side-to-side hip sway, arms pumping.'],
+['chacha','Cha-cha step','dance','','','time','Rock step, then three quick steps: cha-cha-cha. Keep it light.'],
+['bhangra','Bhangra shoulder bounce','dance','','','time','Arms up, bounce the shoulders and knees, kick one heel forward at a time.'],
+['bolly','Bollywood hip and arm sway','dance','','easy','time','Sway the hips side to side while the arms trace big circles overhead.'],
+['shuffle','Side shuffle with arm punches','dance','','','time','Quick low side steps, punch the arms across your body.'],
+['kneeup','Knee lift and reach','dance','','easy','time','Lift one knee as both arms reach up, alternate to the beat.'],
+['samba','Samba bounce','dance','','','time','Small bounce step back and forward with a hip roll, arms open.'],
+['jumpjive','Jump jive','dance','','hi','time','Small hops kicking the heels out, arms swinging, land softly.'],
+['downdog','Downward dog','yoga','','wrist','time','Hands wide, hips up and back, heels reaching down, long spine.'],
+['warrior2','Warrior II','yoga','','','time','Front knee over ankle, back leg straight, arms long, gaze over the front hand. Switch sides halfway.'],
+['triangle','Triangle pose','yoga','','','time','Straight front leg, tip sideways from the hip, top arm to the sky. Switch sides halfway.'],
+['chair','Chair pose','yoga','','knee','time','Sit back as if into a chair, arms up, weight in the heels.'],
+['tree','Tree pose','yoga','','','time','Foot on the inner calf or thigh (never the knee), hands at the chest, steady gaze. Switch sides halfway.'],
+['lowlunge','Low lunge','yoga','','','time','Back knee down, front knee over ankle, lift the chest and sink the hips. Switch sides halfway.'],
+['goddess','Goddess pose','yoga','','knee','time','Wide stance, toes out, sink the hips, knees over toes, arms in a cactus shape.'],
+['cobra','Cobra','yoga','','prone back','time','Lie face down, press lightly through the hands, lift the chest, shoulders away from the ears.'],
+['bridgepose','Bridge pose','yoga','','supine rehab','time','Feet hip-width, lift the hips and hold with steady breathing.'],
+['fold','Seated forward fold','yoga','','flex','time','Sit tall, hinge from the hips towards the feet, bend the knees if needed.'],
+['twist','Lying spinal twist','yoga','','supine','time','On your back, knees fall to one side, arms wide, breathe into the twist. Switch sides halfway.'],
+['hundred','Pilates hundred','pilates','','supine flex','time','Head and shoulders lifted, arms pump by your sides, breathe in for 5 and out for 5.'],
+['sls','Single-leg stretch','pilates','','supine flex','reps','Head lifted, pull one knee in as the other leg extends, switch smoothly.'],
+['toetap','Toe taps','pilates','','supine rehab','reps','Knees in tabletop, back flat, lower one toe to tap the floor and return.'],
+['sidekick','Side-lying leg lift','pilates','','easy','reps','Lie on your side in a straight line, lift the top leg slowly without rolling back.'],
+['swim','Pilates swimming','pilates','','prone','time','Face down, lift arms and legs slightly, flutter opposite arm and leg.'],
+['pbridge','Bridge roll-up','pilates','','supine rehab','reps','Peel the spine up one bone at a time, then roll down slowly.'],
+['saw','Pilates saw','pilates','','flex','reps','Sit tall with legs wide, twist and reach the hand past the opposite foot.'],
+['bandclam','Banded clamshell','pilates','band','rehab','reps','Band above the knees, lie on your side, open the top knee against the band.'],
+['legcircle','Single-leg circles','pilates','','supine','reps','One leg to the ceiling, draw small circles, keep the hips still.'],
+['jabcross','Jab-cross','boxing','','','time','Guard up, jab with the lead hand, cross with the rear hand, pivot the back foot.'],
+['hooks','Hooks','boxing','','','time','Elbows bent at 90 degrees, swing from the hips, keep the guard up.'],
+['uppercut','Uppercuts','boxing','','','time','Dip slightly, drive up from the legs, punch upward with a bent elbow.'],
+['slip','Slip and roll','boxing','','knee','time','Bend the knees to duck under an imaginary punch, roll side to side.'],
+['bshuffle','Boxer bounce','boxing','','hi','time','Bounce lightly on the balls of the feet with your guard up.'],
+['speedbag','Speed-bag circles','boxing','','shoulder','time','Fists at face height, roll them fast in small circles.'],
+['frontkick','Front kick','boxing','','','time','Lift the knee, push the foot forward, pull it back, alternate legs.'],
 ['armcirc','Arm circles','mobility','','','time','Small to big circles, both directions.'],
 ['legswing','Leg swings','mobility','','','time','Hold a wall, swing front to back then side to side.'],
 ['hipcirc','Hip circles','mobility','','','time','Hands on hips, draw slow big circles.'],
@@ -230,7 +268,9 @@ const EXR=[
 ];
 const EX={};
 EXR.forEach(([id,n,c,e,f,m,cue])=>EX[id]={id,n,c,eq:e?e.split('|'):[],fl:f?f.split(' '):[],m,cue});
-const CATS=[['legs','Legs & glutes'],['push','Push'],['pull','Pull'],['core','Core'],['cardio','Cardio'],['mobility','Mobility']];
+const CATS=[['legs','Legs & glutes'],['push','Push'],['pull','Pull'],['core','Core'],['cardio','Cardio'],['mobility','Mobility'],['dance','Dance'],['yoga','Yoga'],['pilates','Pilates'],['boxing','Boxing']];
+const STYLES=[['strength','Strength training'],['hiit','HIIT'],['dance','Zumba / dance cardio'],['yoga','Yoga'],['pilates','Pilates'],['boxing','Boxing / kickboxing'],['mobility','Stretching & mobility']];
+const SKIND={hiit:'cond',dance:'dance',yoga:'yoga',pilates:'pilates',boxing:'boxing',mobility:'mob'};
 
 const GOALS=[['fat','Lose fat'],['muscle','Build muscle'],['strength','Get stronger'],['endurance','Improve stamina'],['mobility','Mobility & posture'],['general','General fitness']];
 const LEVELS=[['beg','Beginner'],['int','Intermediate'],['adv','Advanced']];
@@ -257,18 +297,22 @@ tabata:['Tabata intervals','Pairs of exercises alternate for 20 seconds hard and
 sets:['Strength sets','Sets of repetitions on each exercise with full rest in between. Hard sets with proper rest build strength and muscle better than circuits, and muscle is what improves how your body handles sugar.'],
 flow:['Mobility flow','Slow, controlled holds and movements that open up the hips, spine and shoulders. It improves posture and range of motion and helps recovery.'],
 low:['Low-impact circuit','A timed circuit with no jumping and longer rests, so the effort stays moderate and kind to your joints, heart and pelvic floor.'],
+dance:['Dance cardio','Back-to-back dance moves to your own music, in sets of moves with a short breather between them. It\u2019s cardio that feels like fun, which makes it easy to stick with.'],
+yoga:['Yoga flow','Poses held with slow breathing. Builds strength, balance and flexibility and calms the mind, which helps recovery and stress hormones.'],
+pilates:['Pilates core','Slow, controlled core and hip work with short rests. Builds deep core strength, posture and control.'],
+boxing:['Boxing rounds','3-minute rounds of punches, footwork and kicks with a minute off, like a real boxing class. Great cardio and stress relief.'],
 custom:['My workout','A workout you built yourself.']
 };
 const PHASES=[['Base','Learn the moves and find your working effort. Leave a little in the tank.'],['Build','A bit more work than last week: extra time or reps on each exercise.'],['Peak','Your hardest week of the block. Push the last sets while keeping good form.'],['Deload','A lighter week on purpose so your body recovers and adapts. Don’t skip it.']];
-const FOCUS={full:'Whole-body strength with a cardio finish',upper:'Push and pull balance for strong shoulders and good posture',lower:'Legs and glutes, your biggest muscles and the best calorie burners',cond:'Heart and lung fitness',mob:'Posture, hips and spine',rebuild:'Reconnect your deep core and pelvic floor'};
+const FOCUS={full:'Whole-body strength with a cardio finish',upper:'Push and pull balance for strong shoulders and good posture',lower:'Legs and glutes, your biggest muscles and the best calorie burners',cond:'Heart and lung fitness',mob:'Posture, hips and spine',rebuild:'Reconnect your deep core and pelvic floor',dance:'Fun cardio: keep moving, big arms, light feet',yoga:'Flexibility, balance and calm breathing',pilates:'Deep core, glutes and posture',boxing:'Cardio, coordination and stress relief'};
 const PEP=['Breathe out on the effort.','Keep your core braced.','Quality over speed.','Strong. Keep going.','Shoulders down, chest proud.','Stay smooth and controlled.'];
 const PEP_SAFE=['Breathe out as you work. Never hold your breath.','Gentle lift of the pelvic floor as you exhale.','Stay smooth. Stop if you feel pressure or pain.'];
 
 /* ---------- storage ---------- */
 const KEY='wta.v1';
-let D={profile:null,plan:null,log:[],custom:[],adj:{},pending:null,set:{voice:true,beep:true,duck:false,rate:1,prep:10}};
+let D={profile:null,plan:null,log:[],custom:[],adj:{},checks:[],pending:null,set:{voice:true,beep:true,duck:false,rate:1,prep:10}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)D=Object.assign(D,s,{set:Object.assign(D.set,s.set||{})})}catch(e){}
-D.custom=D.custom||[];D.adj=D.adj||{};
+D.custom=D.custom||[];D.adj=D.adj||{};D.checks=D.checks||[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
 
 /* ---------- helpers ---------- */
@@ -280,18 +324,20 @@ const localDate=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padSt
 const parseLocal=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const guideUrl=n=>'https://www.google.com/search?q='+encodeURIComponent('site:acefitness.org/resources/everyone/exercise-library '+n);
-const videoUrl=n=>'https://www.youtube.com/results?search_query='+encodeURIComponent(n+' proper form');
-const linksHtml=id=>`<span class="links"><a href="${guideUrl(EX[id].n)}" target="_blank" rel="noopener">Form guide</a><a href="${videoUrl(EX[id].n)}" target="_blank" rel="noopener">Video</a></span>`;
+const guideUrl=e=>e.c==='yoga'?'https://www.google.com/search?q='+encodeURIComponent('how to do '+e.n+' yoga pose alignment'):e.c==='dance'||e.c==='boxing'?'':'https://www.google.com/search?q='+encodeURIComponent('site:acefitness.org/resources/everyone/exercise-library '+e.n);
+const videoUrl=e=>'https://www.youtube.com/results?search_query='+encodeURIComponent(e.n+({dance:' dance workout step tutorial',yoga:' yoga pose tutorial',pilates:' pilates tutorial',boxing:' boxing technique for beginners'}[e.c]||' proper form'));
+const linksFor=e=>(guideUrl(e)?`<a href="${guideUrl(e)}" target="_blank" rel="noopener">Form guide</a>`:'')+`<a href="${videoUrl(e)}" target="_blank" rel="noopener">${e.c==='dance'?'Step video':'Video'}</a>`;
+const linksHtml=id=>`<span class="links">${linksFor(EX[id])}</span>`;
 const has=(p,c)=>p&&p.conds.includes(c);
-const ppWk=p=>has(p,'pp')?(+p.ppWeeks||0):99;
+const ppWk=p=>has(p,'pp')?(p.ppDate?Math.floor((parseLocal(localDate())-parseLocal(p.ppDate))/6048e5):(+p.ppWeeks||0)):99;
+const addDays=(ds,n)=>{const d=parseLocal(ds);d.setDate(d.getDate()+n);return localDate(d)};
 const isCapped=p=>p.conds.some(c=>['bp','heart','preg','osteo'].includes(c))||(has(p,'pp')&&ppWk(p)<16);
 const isRebuild=p=>has(p,'pp')&&(ppWk(p)<6||(p.csec&&ppWk(p)<8));
 const LI=p=>({beg:0,int:1,adv:2}[p.level]||0);
 
 /* ---------- planner ---------- */
 function excluded(p){
-  const x=new Set();p.conds.forEach(c=>{const k=CONDS.find(z=>z[0]===c);if(k)k[2].forEach(f=>x.add(f))});
+  const x=new Set();p.conds.concat(p.pain||[]).forEach(c=>{const k=CONDS.find(z=>z[0]===c);if(k)k[2].forEach(f=>x.add(f))});
   if(p.level==='beg')x.add('adv');
   const bmi=p.wt&&p.ht?p.wt/((p.ht/100)**2):0;
   if(bmi>=32)x.add('hi');
@@ -306,7 +352,7 @@ function whyNot(e,p){ // reasons an exercise is not advised for this profile
 }
 function pool(cat,p,x){
   let c=Object.values(EX).filter(e=>e.c===cat&&allowed(e,p,x));
-  if(has(p,'pp')&&ppWk(p)<12&&cat==='core')c=c.filter(e=>e.fl.includes('rehab'));
+  if(has(p,'pp')&&ppWk(p)<12&&(cat==='core'||cat==='pilates'))c=c.filter(e=>e.fl.includes('rehab'));
   if(isRebuild(p))c=c.filter(e=>e.fl.includes('rehab')||e.fl.includes('easy')||cat==='mobility');
   return c;
 }
@@ -324,11 +370,32 @@ upper:['push','pull','push','pull','core','core'],
 lower:['legs','legs','legs','core','legs','cardio'],
 cond:['cardio','legs','cardio','push','cardio','core'],
 mob:['mobility','mobility','mobility','mobility','mobility','mobility','mobility'],
-rebuild:['core','legs','core','mobility','legs','pull']
+rebuild:['core','legs','core','mobility','legs','pull'],
+dance:Array(8).fill('dance'),
+yoga:['yoga','yoga','yoga','yoga','yoga','yoga','yoga','mobility'],
+pilates:['pilates','pilates','pilates','core','pilates','pilates'],
+boxing:['boxing','boxing','boxing','boxing','boxing','boxing']
 };
-const KNAME={full:'Full body',upper:'Upper body',lower:'Lower body',cond:'Conditioning',mob:'Mobility & posture',rebuild:'Core & pelvic floor'};
+const KNAME={full:'Full body',upper:'Upper body',lower:'Lower body',cond:'Conditioning',mob:'Mobility & posture',rebuild:'Core & pelvic floor',dance:'Dance cardio',yoga:'Yoga flow',pilates:'Pilates core',boxing:'Boxing cardio'};
+function blendFor(n,p){
+  const st=p.styles||[];
+  const wantStr=st.includes('strength')||['muscle','strength'].includes(p.goal)||has(p,'pcos');
+  let sDays=wantStr?(n>=3?2:1):(n>=3?1:0);
+  if(n>=6&&['muscle','strength'].includes(p.goal))sDays=3;
+  const cardioFirst=['fat','endurance','general'].includes(p.goal);
+  let others=st.filter(s=>s!=='strength').map(s=>SKIND[s]);
+  others.sort((a,b)=>{const c=['cond','dance','boxing'],m=['yoga','pilates','mob'];const r=k=>(cardioFirst?c:m).includes(k)?0:1;return r(a)-r(b)});
+  if(!others.length)others=['cond'];
+  const rest=[];for(let i=0;rest.length<n-sDays;i++)rest.push(others[i%others.length]);
+  const out=Array(n).fill(null);
+  for(let i=0;i<sDays;i++)out[Math.min(n-1,Math.round(i*n/sDays))]='full';
+  for(let i=0,j=0;i<n;i++)if(!out[i])out[i]=rest[j++];
+  return out;
+}
 function splitFor(n,p,capped){
-  if(isRebuild(p))return Array.from({length:n},(_,i)=>i%3===2?'mob':'rebuild');
+  if(isRebuild(p))return Array.from({length:n},(_,i)=>i%3===2?((p.styles||[]).includes('yoga')?'yoga':'mob'):'rebuild');
+  const st=p.styles||[];
+  if(st.length&&!(st.length===1&&st[0]==='strength'))return blendFor(n,p);
   if(p.goal==='mobility')return Array.from({length:n},(_,i)=>i%2?'full':'mob');
   if(has(p,'pcos')){
     if(n===3)return['full','cond','full'];
@@ -341,6 +408,7 @@ function splitFor(n,p,capped){
   return['upper','lower',third,'upper','lower','mob','full'].slice(0,n);
 }
 function formatFor(kind,p,capped){
+  if(['dance','yoga','pilates','boxing'].includes(kind))return kind;
   if(kind==='mob')return'flow';
   if(kind==='rebuild')return'low';
   const strengthy=['muscle','strength'].includes(p.goal)||(has(p,'pcos')&&!['mobility','endurance'].includes(p.goal));
@@ -364,6 +432,8 @@ function buildSession(day,kind,p,seed){
   const budget=Math.max(8*60,p.mins*60-9*60);
   const S=Object.assign({day,kind,fmt,title:KNAME[kind],items:[]},warmCool(p));
   let cats=TPL[kind].slice();
+  const fin=(p.styles||[]).find(x=>x==='dance'||x==='boxing');
+  if(fin&&['full','lower','cond'].includes(kind))cats=cats.map((c,i)=>c==='cardio'&&i===cats.lastIndexOf('cardio')?fin:c);
   if(fmt==='sets'){
     const reps=p.goal==='strength'?[10,8,6][L]:[12,10,10][L];
     const sets=[3,3,4][L];
@@ -391,15 +461,20 @@ function buildSession(day,kind,p,seed){
   }else{
     let work,rest,roundRest=60,n=6;
     if(fmt==='flow'){work=40;rest=10;roundRest=30;cats=TPL.mob}
+    else if(fmt==='yoga'){work=45;rest=10;roundRest=30;n=8}
+    else if(fmt==='dance'){work=capped?40:[40,45,50][L];rest=0;roundRest=capped?60:45;n=8}
+    else if(fmt==='pilates'){work=[30,40,45][L];rest=15;roundRest=45}
+    else if(fmt==='boxing'){work=capped?45:60;rest=0;roundRest=capped?75:60;n=6}
     else{
       work=[30,40,45][L];rest=[30,20,15][L];
       if(p.goal==='endurance'){work+=15;rest=Math.max(15,rest-5)}
       if(fmt==='low'){work=Math.min(work,40);rest=Math.max(rest,30)}
     }
-    const per=k=>k*(work+rest)-rest+roundRest;
+    const per=k=>fmt==='boxing'?3*work+roundRest:k*(work+rest)-rest+roundRest;
     let rounds=Math.floor((budget+roundRest)/per(n));
-    if(rounds<2&&fmt!=='flow'){n=4;rounds=Math.floor((budget+roundRest)/per(n))}
-    rounds=clamp(rounds,fmt==='flow'?1:2,fmt==='flow'?3:5);
+    const fl=fmt==='flow'||fmt==='yoga';
+    if(rounds<2&&!fl&&fmt!=='boxing'){n=fmt==='dance'?4:4;rounds=Math.floor((budget+roundRest)/per(n))}
+    rounds=fmt==='boxing'?clamp(rounds,3,8):clamp(rounds,fl?1:2,fl?3:5);
     cats.slice(0,n).forEach(c=>{const id=pickFrom(c,p,x,r,used);if(id)S.items.push({id,secs:work})});
     if(kind==='rebuild'&&!S.items.some(i=>i.id==='pfbreath')&&allowed(EX.pfbreath,p,x))S.items.unshift({id:'pfbreath',secs:work});
     Object.assign(S,{work,rest,rounds,roundRest});
@@ -418,7 +493,7 @@ const planFmts=()=>[...new Set(D.plan.sessions.map(s=>s.fmt))];
 /* ---------- coach: progression and feedback ---------- */
 function weekInfo(){
   const d=Math.max(0,Math.floor((parseLocal(localDate())-parseLocal(D.plan.start||localDate()))/864e5));
-  const w=Math.floor(d/7);return{w,bw:w%4,block:Math.floor(w/4)+1};
+  const w=Math.floor(d/7),dl=D.deload&&localDate()<=D.deload;return{w,bw:dl?3:w%4,block:Math.floor(w/4)+1,dl};
 }
 // effective session for this week: block phase + completed blocks + your check-ins
 function eff(s){
@@ -434,7 +509,7 @@ function eff(s){
     e.rounds=bw===3?6:8;
   }else{
     e.work=clamp(s.work+5*step,20,75);
-    e.rounds=clamp(s.rounds+[0,0,capped||s.fmt==='flow'||p.mins<45?0:1,-1][bw],1,6);
+    e.rounds=clamp(s.rounds+[0,0,capped||['flow','yoga'].includes(s.fmt)||p.mins<45?0:1,-1][bw],1,s.fmt==='boxing'?10:6);
     e.items.forEach(it=>it.secs=e.work);
   }
   return e;
@@ -442,9 +517,10 @@ function eff(s){
 function effort(s){
   const p=D.profile||{conds:[]},{bw}=D.plan?weekInfo():{bw:0};
   if(s.custom)return'';
+  if(s.fmt==='yoga'||s.fmt==='pilates')return'Controlled, about 5 to 6 out of 10. Move slowly and breathe steadily; never force a stretch.';
   if(isCapped(p)||s.fmt==='low'||s.fmt==='flow')return'Moderate, about 5 to 6 out of 10. You can talk in full sentences. Never hold your breath.';
   const t={sets:p.goal==='strength'?'Hard: the last 2 reps of each set should be a struggle, with 1 or 2 left in the tank (8 out of 10).':'Challenging: finish each set with 2 or 3 good reps left in the tank (7 to 8 out of 10).',
-  circuit:'Hard but steady, about 7 out of 10. You can say a few words, not a full sentence.',tabata:'All-out on every 20 seconds (9 out of 10), easy on the 10.'}[s.fmt]||'';
+  circuit:'Hard but steady, about 7 out of 10. You can say a few words, not a full sentence.',dance:'Moderate to hard, 6 to 7 out of 10. Move big and have fun; go low-impact any time.',boxing:'Hard but rhythmic, about 7 out of 10 each round. Recover in the minute off.',tabata:'All-out on every 20 seconds (9 out of 10), easy on the 10.'}[s.fmt]||'';
   return bw===3?'Deload week: keep effort around 6 out of 10.':t;
 }
 function rate(v){
@@ -468,6 +544,9 @@ function steps(s0){
       one(it,`Set ${k} of ${n}`);
       if(!(i===s.items.length-1&&k===n)&&s.rest)add({ph:'rest',secs:s.rest,info:'Rest'});
     }});
+  }else if(s.fmt==='boxing'){
+    const half=Math.ceil(s.items.length/2);
+    for(let r=1;r<=s.rounds;r++){const set=r%2?s.items.slice(0,Math.min(3,half)):s.items.slice(half,half+3);(set.length?set:s.items.slice(0,3)).forEach(it=>add({ph:'work',id:it.id,secs:s.work,info:`Round ${r} of ${s.rounds}`}));if(r<s.rounds)add({ph:'rest',secs:s.roundRest,info:'Round rest'})}
   }else if(s.fmt==='tabata'){
     const blocks=s.items.length/2;
     for(let b=0;b<blocks;b++){for(let k=0;k<s.rounds;k++){
@@ -525,8 +604,8 @@ function route(){
   const h=(location.hash||'').slice(1);
   let v=h||(D.plan?'plan':'setup');
   if(v==='plan'&&!D.plan)v='setup';
-  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===v));
-  ({plan:vPlan,custom:vCustom,history:vHist,setup:vSetup,settings:vSettings}[v]||vPlan)();
+  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===(v==='check'?'history':v)));
+  ({plan:vPlan,custom:vCustom,history:vHist,setup:vSetup,settings:vSettings,check:vCheck}[v]||vPlan)();
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
@@ -549,10 +628,11 @@ function vSetup(){
 <p class="muted small">Beginner: new to training or back after a long break. Intermediate: training regularly for 6+ months. Advanced: 2+ years of consistent training.</p></div>
 </section>
 <section><h2>Main goal</h2>${chips('goal',GOALS,[p.goal],'radio')}</section>
+<section><h2>Workout styles you enjoy</h2><p class="muted small">Pick as many as you like. I'll blend them into your week, and keep strength days in when your goal or health needs them.</p>${chips('styles',STYLES,p.styles||['strength'])}</section>
 <section><h2>Health conditions</h2><p class="muted small">Tick anything that applies. The plan leaves out risky moves and adjusts intensity, but it is not medical advice.</p>
 ${chips('cond',CONDS.map(c=>[c[0],c[1]]),p.conds)}
 <div id="ppbox" class="card" ${p.conds.includes('pp')?'':'hidden'}>
-<div class="field"><label for="ppw">Weeks since giving birth</label><input id="ppw" type="number" inputmode="numeric" min="0" max="104" value="${esc(p.ppWeeks||'')}"></div>
+<div class="field"><label for="ppw">Weeks since giving birth</label><input id="ppw" type="number" inputmode="numeric" min="0" max="104" value="${p.ppDate?ppWk(p):esc(p.ppWeeks||'')}"><span class="muted small">This counts up by itself, so you only enter it once.</span></div>
 <label class="chip"><input type="checkbox" id="csec" ${p.csec?'checked':''}><span>C-section birth</span></label>
 <p class="muted small">Under 6 weeks (8 after a C-section) you'll get a gentle core and pelvic-floor programme only. Up to 12 weeks core work stays rehab-focused. Impact and heavy lifting stay out until a professional clears you.</p></div>
 <div class="field"><label for="other">Anything else (injury, surgery, medication)</label><input id="other" type="text" value="${esc(p.other||'')}"></div>
@@ -572,7 +652,8 @@ ${D.plan?'<p class="muted small">Rebuilding starts a new 4-week block and resets
     const vals=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(i=>i.value);
     const np={age:+$('#age').value||'',ht:+$('#ht').value||'',wt:+$('#wt').value||'',level:vals('level')[0]||'beg',goal:vals('goal')[0]||'general',
       conds:vals('cond'),other:$('#other').value.trim(),equip:vals('equip'),days:vals('days').map(Number),mins:+$('#mins').value,
-      ppWeeks:+$('#ppw').value||'',csec:$('#csec').checked};
+      ppWeeks:+$('#ppw').value||'',csec:$('#csec').checked,styles:vals('styles'),pain:(D.profile&&D.profile.pain)||[]};
+    np.ppDate=np.ppWeeks!==''?addDays(localDate(),-7*np.ppWeeks):'';
     const er=$('#ferr');
     if(!np.days.length){er.hidden=false;er.textContent='Pick at least one training day.';er.scrollIntoView({block:'center'});return}
     if(np.conds.includes('pp')&&np.ppWeeks===''){er.hidden=false;er.textContent='Enter how many weeks it has been since you gave birth.';er.scrollIntoView({block:'center'});return}
@@ -611,9 +692,16 @@ function coachBrief(p){
 <p><b>Week ${w+1}, block ${block}: ${PHASES[bw][0]}.</b> ${PHASES[bw][1]}</p>
 <div class="phase">${PHASES.map((x,i)=>`<div class="${i===bw?'on':''}">Week ${i+1}<br>${x[0]}</div>`).join('')}</div>
 <p>You have ${split[k]}. ${vol}</p>
+${(p.styles||[]).length>1||((p.styles||[])[0]&&p.styles[0]!=='strength')?`<p><b>Your blend:</b> ${esc(blendText())}.${!(p.styles||[]).includes('strength')&&ss.some(s=>s.kind==='full')?' I kept a strength day in because muscle protects your joints, bones and metabolism whatever your goal.':''}</p>`:''}
 <p>${goalTip}</p>
+<p><b>Next progress check:</b> ${esc(fmtDate(nextCheck()))}. I'll test your fitness, ask how you feel and adjust your level, exercises and intensity.</p>
 <p class="small">After each workout, tell me how it felt and I’ll adjust that day for next week.</p></div>`;
 }
+function blendText(){const c={};D.plan.sessions.forEach(s=>{const k=s.fmt==='sets'||s.kind==='full'||s.kind==='upper'||s.kind==='lower'?'strength':s.title.toLowerCase();c[k]=(c[k]||0)+1});return Object.entries(c).map(([k,v])=>`${k} \u00d7${v}`).join(', ')}
+const fmtDate=ds=>parseLocal(ds).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+function lastCheckDate(){return D.checks.length?D.checks[D.checks.length-1].date:(D.plan?D.plan.start:localDate())}
+function nextCheck(){return addDays(lastCheckDate(),14)}
+const checkDue=()=>D.plan&&localDate()>=nextCheck();
 function nextEntry(){
   const t=todayIdx();
   for(let i=0;i<7;i++){const e=dayEntries((t+i)%7);if(e.length)return{e:e[0],d:(t+i)%7}}
@@ -621,7 +709,7 @@ function nextEntry(){
 }
 function sessCard(key,s0,si){
   const s=eff(s0),gen=!s.custom;
-  const meta=s.fmt==='sets'?`rest ${s.rest}s between sets`:s.fmt==='tabata'?`${s.items.length/2} blocks of 4 min`:s.custom?`${s.rounds} ${s.style==='sets'?'sets':'rounds'}${s.rest?`, ${s.rest}s rest`:''}`:`${s.rounds} rounds, ${s.rest}s rest`;
+  const meta=s.fmt==='boxing'?`${s.rounds} rounds of 3 min, ${s.roundRest}s rest`:s.fmt==='dance'?`${s.rounds} sets of ${s.items.length} moves, ${s.roundRest}s breather`:s.fmt==='sets'?`rest ${s.rest}s between sets`:s.fmt==='tabata'?`${s.items.length/2} blocks of 4 min`:s.custom?`${s.rounds} ${s.style==='sets'?'sets':'rounds'}${s.rest?`, ${s.rest}s rest`:''}`:`${s.rounds} rounds, ${s.rest}s rest`;
   return`<div class="card">
 <div class="row between"><div><span class="tag">${s.day!=null?DAYL[s.day]:'My workout'}</span><h3 style="margin-top:8px">${esc(s.title)}</h3><p class="muted small">${esc(FMT[s.fmt][0])} · about ${estMin(s0)} min · ${meta}</p></div>
 <button class="pri" data-start="${key}">Start</button></div>
@@ -645,6 +733,9 @@ ${!ns.custom?`<p class="small">${esc(effort(ns))}</p>`:''}
 <div class="week">${DAYS.map((d,i)=>{const e=dayEntries(i);return`<div class="${e.length?'on':''} ${i===t?'today':''}">${d}<b>${e.length?esc(e[0].s.title.split(' ')[0]):'Rest'}</b></div>`}).join('')}</div>
 </div></div>
 <div class="wrap">
+${D.coachMsg?`<div class="coach"><h3>Coach update</h3><ul>${D.coachMsg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><button class="ghost" id="cmok">Got it</button></div>`:''}
+${checkDue()?`<div class="coach"><h3>Progress check due</h3><p>It\u2019s been two weeks. A 5-minute check lets me adjust your plan: a short fitness test and a few questions.</p><a class="pri" href="#check" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;text-decoration:none;font-weight:600">Start progress check</a></div>`:''}
+${weekInfo().dl?'<div class="warn small"><b>Recovery week.</b> I\u2019ve made this week lighter based on your last check-in.</div>':''}
 ${safety(p)}
 ${coachBrief(p)}
 <section><h2>Why this format</h2>
@@ -661,6 +752,7 @@ ${D.custom.filter(c=>(c.days||[]).length).map(c=>sessCard('c:'+c.cid,customSessi
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const ds=b.dataset;
+  if(b.id==='cmok'){D.coachMsg=null;save();rerender(vPlan);return}
   if(ds.start!==undefined)startWorkout(ds.start);
   else if(ds.swap){const[si,i]=ds.swap.split(':').map(Number);if(swapEx(D.plan.sessions[si],i)){save();rerender(vPlan)}}
   else if(ds.regen!==undefined){const si=+ds.regen,s=D.plan.sessions[si];D.plan.sessions[si]=buildSession(s.day,s.kind,D.profile,Math.floor(Math.random()*1e6));save();rerender(vPlan)}
@@ -763,6 +855,97 @@ function renderPick(){
   $('#plist').innerHTML=list.map(e=>{const w=whyNot(e,p),eq=p&&!eqOk(e,p);return`<li><div class="nm"><b>${esc(e.n)}</b><span class="muted small">${esc(CATS.find(c=>c[0]===e.c)[1])}${e.eq.length?' · needs '+esc(e.eq.map(q=>EQUIP.find(z=>z[0]===q)[1].toLowerCase()).join(' or ')):''}</span>${w.length?`<br><span class="bad">Not advised with: ${esc(w.join(', '))}</span>`:''}${eq?'<br><span class="muted small">Not in your equipment list</span>':''}</div><button class="ib" data-add="${e.id}" aria-label="Add ${esc(e.n)}">+</button></li>`}).join('')||'<li class="muted">No match.</li>';
 }
 
+function testHold(p){const x=excluded(p);return allowed(EX.plank,p,x)?'plank':allowed(EX.wallsit,p,x)?'wallsit':allowed(EX.glute,p,x)?'glute':null}
+function vCheck(){
+  if(!D.profile){location.hash='#setup';return}
+  const p=D.profile,hold=testHold(p),last=D.checks[D.checks.length-1]||{};
+  const holdLbl={plank:'Forearm plank hold (seconds)',wallsit:'Wall sit hold (seconds)',glute:'Glute bridges in 60 seconds'}[hold];
+  const scale=(id,l)=>`<div class="field"><span class="lbl">${l}</span>${chips(id,[['1','1 Very low'],['2','2'],['3','3'],['4','4'],['5','5 Great']],[],'radio')}</div>`;
+  app.innerHTML=`<div class="band"><div class="wrap"><h1>Progress check</h1><p>Every two weeks. Do the tests fresh, after a short warm-up, using the same versions each time so the numbers compare.</p>
+<div class="row" style="margin-top:12px"><button class="pri" id="t60">Start 60-second timer</button><span id="t60o" class="stat" style="font-size:36px"></span></div></div></div>
+<div class="wrap"><form id="cf">
+<section><h2>Fitness test</h2><p class="muted small">Leave anything blank that you'd rather skip. Stop a test early if anything hurts.</p>
+<div class="grid3">
+<div class="field"><label for="tpu">Push-ups in 60 seconds</label><input id="tpu" type="number" inputmode="numeric" min="0" max="200" placeholder="${last.push??''}"></div>
+<div class="field"><label for="tsq">Squats in 60 seconds</label><input id="tsq" type="number" inputmode="numeric" min="0" max="200" placeholder="${last.squat??''}"></div>
+${hold?`<div class="field"><label for="thd">${holdLbl}</label><input id="thd" type="number" inputmode="numeric" min="0" max="600" placeholder="${last.hold??''}"></div>`:''}
+</div>
+<div class="field"><label for="tpv">Push-up version</label><select id="tpv">${['Wall','Incline','Knee','Full'].map(v=>`<option ${v===(last.pushVar||'Knee')?'selected':''}>${v}</option>`).join('')}</select></div>
+</section>
+<section><h2>Body</h2><div class="grid3">
+<div class="field"><label for="cwt">Weight (kg)</label><input id="cwt" type="number" inputmode="decimal" placeholder="${p.wt||''}"></div>
+<div class="field"><label for="cws">Waist (cm)</label><input id="cws" type="number" inputmode="decimal" placeholder="${last.waist??''}"></div>
+</div></section>
+<section><h2>How you feel</h2>
+${scale('energy','Energy over the last two weeks')}
+${scale('sleep','Sleep quality')}
+<div class="field"><span class="lbl">Overall, the workouts have been</span>${chips('feel',[['easy','Too easy'],['right','About right'],['hard','Too hard']],['right'],'radio')}</div>
+<div class="field"><span class="lbl">Any new aches or pain?</span><p class="muted small">I\u2019ll leave out moves that load that area until your next check.</p>${chips('pain',CONDS.filter(c=>['knee','back','shoulder','wrist'].includes(c[0])).map(c=>[c[0],c[1].replace(' or injury','').replace(' or disc problem','')]),p.pain||[])}</div>
+<div class="field"><span class="lbl">Workout styles for the next two weeks</span>${chips('cstyles',STYLES,p.styles||['strength'])}</div>
+</section>
+<button class="pri" style="width:100%;min-height:56px;font-size:18px">Save and update my plan</button>
+</form></div>`;
+  let tv=null;
+  $('#t60').addEventListener('click',()=>{initAudio();clearInterval(tv);const end=Date.now()+60000;speak('Go.');beep(1320,.2);
+    tv=setInterval(()=>{const l=(end-Date.now())/1000;const o=$('#t60o');if(!o){clearInterval(tv);return}o.textContent=mmss(l);if(l<=0){clearInterval(tv);speak('Time. Well done.');beep(1320,.3);o.textContent='Done'}},200)});
+  $('#cf').addEventListener('submit',e=>{
+    e.preventDefault();
+    const n=id=>{const v=$(id);return v&&v.value!==''?+v.value:null};
+    const val=nm=>(document.querySelector(`input[name=${nm}]:checked`)||{}).value;
+    const c={date:localDate(),push:n('#tpu'),pushVar:$('#tpv').value,squat:n('#tsq'),hold:n('#thd'),holdVar:hold,wt:n('#cwt'),waist:n('#cws'),
+      energy:+val('energy')||null,sleep:+val('sleep')||null,feel:val('feel')||'right',pain:[...document.querySelectorAll('input[name=pain]:checked')].map(i=>i.value),
+      styles:[...document.querySelectorAll('input[name=cstyles]:checked')].map(i=>i.value)};
+    D.coachMsg=applyCheck(c);save();location.hash='#plan';
+  });
+}
+function applyCheck(c){
+  const p=D.profile,msgs=[],prev=[...D.checks].reverse().find(x=>x.push!=null||x.squat!=null||x.hold!=null);
+  const since=lastCheckDate();
+  const rated=D.log.filter(l=>l.date>=since&&l.rating);
+  const easy=rated.filter(l=>l.rating==='too easy').length,hard=rated.filter(l=>l.rating==='too hard').length;
+  const done=D.log.filter(l=>l.date>=since&&l.full).length,planned=D.plan.sessions.length*2;
+  // improvement
+  let imp=null;
+  if(prev){const r=[];[['push','pushVar'],['squat'],['hold','holdVar']].forEach(([k,v])=>{if(c[k]!=null&&prev[k]&&(!v||c[v]===prev[v]))r.push((c[k]-prev[k])/prev[k])});if(r.length)imp=r.reduce((a,b)=>a+b,0)/r.length}
+  if(imp!=null)msgs.push(imp>=0.05?`Your fitness test is up ${Math.round(imp*100)}% on average since last time. That\u2019s real progress.`:imp<=-0.05?`Your test numbers dipped ${Math.round(-imp*100)}%. That happens with stress, sleep or illness; we\u2019ll ease off a little.`:'Your test numbers are holding steady.');
+  else if(c.push!=null||c.squat!=null||c.hold!=null)msgs.push('Baseline recorded. Next check I\u2019ll compare against these numbers.');
+  msgs.push(`You completed ${done} workout${done===1?'':'s'} in the last two weeks${planned?` out of about ${planned} planned`:''}.${done<planned*0.6?' Consistency is the biggest lever. If the plan is too much for your week, reduce your training days in About me.':''}`);
+  if(c.wt){const first=D.checks.find(x=>x.wt)||{wt:p.wt};if(first.wt){const d=Math.round((c.wt-first.wt)*10)/10;msgs.push(`Weight: ${c.wt} kg (${d>0?'+':''}${d} kg since you started).`)}p.wt=c.wt}
+  let rebuild=false,newBlock=false;
+  // pain
+  const pn=(c.pain||[]).slice().sort().join(),po=(p.pain||[]).slice().sort().join();
+  if(pn!==po){p.pain=c.pain;rebuild=true;msgs.push(c.pain.length?`I\u2019ve removed moves that load your ${c.pain.join(', ')} until your next check. If the pain lasts more than a week or is sharp, see a doctor or physio.`:'Glad the pain has settled. Those moves are back in.')}
+  // styles
+  if(c.styles.length&&c.styles.slice().sort().join()!==(p.styles||[]).slice().sort().join()){p.styles=c.styles;rebuild=true;msgs.push('Your new workout styles are blended into the week.')}
+  // level
+  const capped=isCapped(p);
+  const tired=(c.energy&&c.energy<=2)||(c.sleep&&c.sleep<=2);
+  const goUp=!capped&&!tired&&!(c.pain||[]).length&&p.level!=='adv'&&hard===0&&(c.feel==='easy'||easy>=2||(imp!=null&&imp>=0.15&&c.feel!=='hard'));
+  const goDown=p.level!=='beg'&&c.feel==='hard'&&hard>=2;
+  if(goUp){p.level=p.level==='beg'?'int':'adv';rebuild=true;newBlock=true;msgs.push(`You\u2019re ready for more. I\u2019ve moved you up to ${p.level==='int'?'intermediate':'advanced'}: harder variations, more work and shorter rests.`)}
+  else if(goDown){p.level=p.level==='adv'?'int':'beg';rebuild=true;newBlock=true;msgs.push('I\u2019ve stepped your level down one notch so you can train with good form and recover between sessions.')}
+  else if(c.feel==='hard'||hard>=2){Object.keys(D.adj).concat(D.plan.sessions.map(s=>String(s.day))).forEach(k=>D.adj[k]=clamp((D.adj[k]||0)-1,-2,3));msgs.push('I\u2019ve trimmed the work a little across every session.')}
+  else if(c.feel==='easy'&&!tired){D.plan.sessions.forEach(s=>D.adj[s.day]=clamp((D.adj[s.day]||0)+1,-2,3));msgs.push('I\u2019ve added a little more work to every session.')}
+  // recovery
+  if((c.energy&&c.energy<=2)||(c.sleep&&c.sleep<=2)){D.deload=addDays(localDate(),6);msgs.push('Your energy or sleep is low, so this week is a lighter recovery week. Aim for 7 to 9 hours of sleep, eat enough, and keep easy walks going.')}
+  // postpartum stage
+  if(has(p,'pp')){const wk=ppWk(p);msgs.push(`You\u2019re about ${wk} weeks postpartum.${wk>=12&&wk<14?' Core work can now go beyond rehab moves, if your pelvic health check was okay.':''}`);rebuild=true}
+  // always rotate exercises for variety
+  const old=D.plan;
+  if(newBlock){D.plan=buildPlan(p,Date.now()%100000);D.adj={};msgs.push('A new 4-week block starts today.')}
+  else{const kinds=rebuild?splitFor(p.days.length,p,isCapped(p)):old.sessions.map(s=>s.kind);const days=p.days.slice().sort((a,b)=>a-b);const seed=Date.now()%100000;D.plan={...old,sessions:days.map((d,i)=>buildSession(d,kinds[i]||'full',p,seed))};msgs.push('I\u2019ve rotated in some new exercises so your body keeps adapting. Your progression carries on.')}
+  D.checks.push(c);if(D.checks.length>100)D.checks.shift();
+  return msgs;
+}
+function progressHtml(){
+  const C=D.checks;if(!C.length)return`<section><h2>Progress</h2><p class="muted">No progress checks yet. Your first one is on ${esc(fmtDate(nextCheck()))}, or <a href="#check">do a baseline check now</a>.</p></section>`;
+  const rows=[['push','Push-ups / 60s'],['squat','Squats / 60s'],['hold','Hold or bridges'],['wt','Weight (kg)'],['waist','Waist (cm)']].filter(([k])=>C.some(c=>c[k]!=null));
+  return`<section><h2>Progress</h2><p class="muted small">Next check: ${esc(fmtDate(nextCheck()))} \u00b7 <a href="#check">check now</a></p>
+${rows.map(([k,l])=>{const pts=C.filter(c=>c[k]!=null),mx=Math.max(...pts.map(c=>c[k]))||1;const f=pts[0][k],la=pts[pts.length-1][k];
+return`<div class="card"><div class="row between"><b>${l}</b><span class="tgt">${la}${pts.length>1?` <span class="small muted">(${la-f>=0?'+':''}${Math.round((la-f)*10)/10})</span>`:''}</span></div>
+${pts.map(c=>`<div class="row" style="gap:8px;margin-top:6px"><span class="small muted" style="width:5.5em">${esc(fmtDate(c.date))}</span><span style="flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:${(c[k]/mx*100).toFixed(0)}%;background:var(--work)"></i></span><span class="small" style="width:3em;text-align:right">${c[k]}</span></div>`).join('')}</div>`}).join('')}
+</section>`;
+}
 function vHist(){
   const L=D.log.slice().reverse();
   const wk=new Date();wk.setDate(wk.getDate()-todayIdx());const ws=localDate(wk);
@@ -774,7 +957,8 @@ function vHist(){
 <div class="wrap">
 ${pd?`<div class="coach"><h3>Nice work on ${esc(pd.title)}.</h3><p>How did that feel?</p><div class="rate"><button data-rate="1">Too easy</button><button data-rate="0" class="pri">Just right</button><button data-rate="-1">Too hard</button></div></div>`:''}
 <p id="ratemsg" class="coach" hidden></p>
-<section>${L.length?`<ul class="exl hist">${L.map(l=>`<li><div><b>${esc(l.title)}</b><br><span class="muted small">${esc(l.date)} · ${esc(l.fmt)}${l.rating?' · felt '+esc(l.rating):''}</span></div><div class="tgt">${l.mins} min${l.full?'':' <span class="small muted">(ended early)</span>'}</div></li>`).join('')}</ul>`:'<p class="muted">No workouts yet. Finished workouts appear here.</p>'}</section></div>`;
+${progressHtml()}
+<section><h2>Workouts</h2>${L.length?`<ul class="exl hist">${L.map(l=>`<li><div><b>${esc(l.title)}</b><br><span class="muted small">${esc(l.date)} · ${esc(l.fmt)}${l.rating?' · felt '+esc(l.rating):''}</span></div><div class="tgt">${l.mins} min${l.full?'':' <span class="small muted">(ended early)</span>'}</div></li>`).join('')}</ul>`:'<p class="muted">No workouts yet. Finished workouts appear here.</p>'}</section></div>`;
 }
 function vSettings(){
   const s=D.set;
@@ -807,7 +991,7 @@ ${tg('duck','Lower my music during cues','Off: cues play on top of your music. O
   $('#test').addEventListener('click',()=>{initAudio();speak('Squats. 40 seconds. Go.');beep(880);setTimeout(()=>beep(880),500);setTimeout(()=>beep(1320,.25),1000)});
   $('#reset').addEventListener('click',()=>{$('#rconf').hidden=false});
   $('#rno').addEventListener('click',()=>{$('#rconf').hidden=true});
-  $('#ryes').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch(e){}D={profile:null,plan:null,log:[],custom:[],adj:{},pending:null,set:s};location.hash='#setup';route()});
+  $('#ryes').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch(e){}D={profile:null,plan:null,log:[],custom:[],adj:{},checks:[],pending:null,set:s};location.hash='#setup';route()});
 }
 
 /* ---------- audio ---------- */
@@ -898,7 +1082,7 @@ function render(){
   const ex=st.id&&st.ph!=='prep'?EX[st.id]:null;
   $('#t-name').textContent=ex?ex.n:st.ph==='prep'?'Get ready':phLabel(st);
   $('#t-cue').textContent=ex?ex.cue:'';
-  $('#t-links').innerHTML=ex?`<a href="${guideUrl(ex.n)}" target="_blank" rel="noopener">Form guide</a><a href="${videoUrl(ex.n)}" target="_blank" rel="noopener">Video</a>`:'';
+  $('#t-links').innerHTML=ex?linksFor(ex):'';
   $('#t-next').textContent=st.next?'Next: '+EX[st.next.id].n+(st.next.reps?` · ${st.next.reps} reps`:st.next.secs?` · ${st.next.secs}s`:''):'Last one';
   $('#t-prog').textContent=`Step ${T.i+1} of ${T.st.length}`;
   $('#t-main').textContent=!st.secs?'Done':T.paused?'Resume':'Pause';
