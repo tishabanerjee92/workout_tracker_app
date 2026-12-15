@@ -17,7 +17,7 @@ A personal workout planner and tracker that runs on iPhone as a home-screen web 
 - **Talks to you**: spoken cues for each exercise and rest, "10 seconds left", "halfway", plus countdown beeps.
 - **Plays nicely with music**: cues mix over YouTube Music (or any music app) instead of stopping it.
 - **Form help**: every exercise has a one-line form cue plus links to an ACE Fitness guide and technique videos.
-- **AI coach**: a chat with Claude that knows your profile, plan, workouts and progress checks, searches trusted health sources (WHO, NIH, NHS, ACOG, ACSM, Mayo Clinic and others) and shows its sources. It can also review your plan and suggest exercise swaps you apply with one tap.
+- **AI coach**: an open-source model (Llama 3.2 1B or Qwen3 1.7B) that runs on your iPhone through WebLLM and WebGPU. It knows your profile, plan, workouts and progress checks, and looks up trusted sources (NIH MedlinePlus and recent reviews and guidelines from Europe PMC) with no API keys. It can also review your plan and suggest exercise swaps you apply with one tap. Built-in safety checks flag warning signs whatever the model says.
 - **History** of finished workouts. All data stays on your phone.
 
 ## Install on iPhone
@@ -38,12 +38,14 @@ iOS pauses web apps while the phone is locked. The timer uses real clock time, s
 
 ## AI coach setup
 
-- **Inside the Claude app** (the artifact preview) the coach works with no setup.
-- **In the installed app** (GitHub Pages) add your own Anthropic API key in **Settings › AI coach**. Create it in the Claude Console under API keys and set a monthly spend limit there. The key is stored only on your phone and is sent only to Anthropic. Never commit a key to this repository.
+- Needs **iOS 26 or later** (Safari WebGPU). Open the app from your home screen, go to **Coach** and tap **Download model** on Wi-Fi.
+- **Lite** (Llama 3.2 1B, about 0.7 GB) is the default. **Smarter** (Qwen3 1.7B, about 1 GB) gives better answers on newer iPhones. Switch in **Settings › AI coach model**.
+- Your profile and chats stay on the phone. Only the key words of your question go to NIH MedlinePlus and Europe PMC to find sources.
+- In the Claude preview the coach runs on Claude instead, because the preview can't download models.
 
 ## Files
 
 - `index.html` – the whole app (planner, exercise library, tracker)
 - `manifest.webmanifest`, `icon-*.png` – home-screen install
 - `sw.js` – offline cache
-- `anthropic-sdk.mjs` – the official Anthropic TypeScript SDK (v1.16.0) bundled for the browser, used by the AI coach
+- `web-llm.mjs` – WebLLM 0.2.89 (MLC, Apache-2.0) bundled for the browser; runs the on-device model
