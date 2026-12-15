@@ -102,7 +102,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .ctrl .big{background:#fff;color:#15171a;font-size:20px}
 #t-wl{font-size:13px;opacity:.85;text-align:center;margin-top:8px}
 @media(prefers-reduced-motion:reduce){#trk{transition:none}}
-nav.tabs{grid-template-columns:repeat(6,1fr)}
+nav.tabs{grid-template-columns:repeat(5,1fr)}
 nav.tabs a{font-size:11px;text-align:center;line-height:1.15}
 .msg{white-space:pre-wrap;padding:12px 14px;border-radius:16px;margin:10px 0;max-width:92%}
 .msg.user{background:var(--ink);color:var(--bg);margin-left:auto}
@@ -131,7 +131,6 @@ nav.tabs a{font-size:11px;text-align:center;line-height:1.15}
 <nav class="tabs" id="tabs">
 <a href="#plan" data-t="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Plan</a>
 <a href="#custom" data-t="custom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>My workouts</a>
-<a href="#coach" data-t="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>Coach</a>
 <a href="#history" data-t="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>History</a>
 <a href="#setup" data-t="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>About me</a>
 <a href="#settings" data-t="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</a>
@@ -609,10 +608,12 @@ const app=$('#app');
 let ED=null; // custom workout being edited
 function route(){
   const h=(location.hash||'').slice(1);
-  let v=h||(D.plan?'plan':'setup');
-  if(v==='plan'&&!D.plan)v='setup';
-  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===(v==='check'?'history':v)));
-  ({plan:vPlan,custom:vCustom,history:vHist,setup:vSetup,settings:vSettings,check:vCheck,coach:vCoach}[v]||vPlan)();
+  let v=h||(D.plan||AI.planning?'plan':'setup');
+  if(v==='coach'){location.replace('#plan');v='plan';setTimeout(()=>{const a=$('#ask');if(a)a.scrollIntoView()},0)}
+  if(v==='plan'&&!D.plan&&!AI.planning)v='setup';
+  const tab={check:'history',intake:'setup',form:'setup'}[v]||v;
+  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
+  ({plan:vPlan,custom:vCustom,history:vHist,setup:vAbout,intake:vIntake,form:vSetup,settings:vSettings,check:vCheck}[v]||vPlan)();
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
@@ -622,8 +623,8 @@ function chips(name,list,sel,type='checkbox'){
   return `<div class="chips">${list.map(([v,l])=>`<label class="chip"><input type="${type}" name="${name}" value="${v}" ${sel.includes(v)?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div>`;
 }
 function vSetup(){
-  const p=D.profile||{age:'',ht:'',wt:'',level:'beg',goal:'general',conds:[],other:'',equip:['mat'],days:[0,2,4],mins:30,ppWeeks:'',csec:false};
-  app.innerHTML=`<div class="band"><div class="wrap"><h1>About me</h1><p>Answer once, like you would for a personal trainer. Your plan is built from this and saved only on this phone.</p></div></div>
+  const p=D.formDraft||D.profile||{age:'',ht:'',wt:'',level:'beg',goal:'general',conds:[],other:'',equip:['mat'],days:[0,2,4],mins:30,ppWeeks:'',csec:false};
+  app.innerHTML=`<div class="band"><div class="wrap"><h1>Your details</h1><p>The form version of your coach’s questions. Your plan is built from this and saved only on this phone. <a href="#intake" style="color:inherit">Chat with your coach instead</a>.</p></div></div>
 <div class="wrap"><form id="f">
 <section><h2>You</h2>
 <div class="grid3">
@@ -650,6 +651,7 @@ ${chips('cond',CONDS.map(c=>[c[0],c[1]]),p.conds)}
 </section>
 <p id="ferr" class="warn danger" hidden></p>
 <button class="pri" style="width:100%;min-height:56px;font-size:18px">${D.plan?'Rebuild my plan':'Build my plan'}</button>
+${aiReady()?'':'<p class="muted small">Your AI coach isn’t set up, so the built-in planner will make this plan. Add your free key in Settings to have the coach design it.</p>'}
 ${D.plan?'<p class="muted small">Rebuilding starts a new 4-week block and resets the coach’s adjustments.</p>':''}
 </form></div>`;
   const ppIn=document.querySelector('input[name=cond][value=pp]');
@@ -659,12 +661,14 @@ ${D.plan?'<p class="muted small">Rebuilding starts a new 4-week block and resets
     const vals=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(i=>i.value);
     const np={age:+$('#age').value||'',ht:+$('#ht').value||'',wt:+$('#wt').value||'',level:vals('level')[0]||'beg',goal:vals('goal')[0]||'general',
       conds:vals('cond'),other:$('#other').value.trim(),equip:vals('equip'),days:vals('days').map(Number),mins:+$('#mins').value,
-      ppWeeks:+$('#ppw').value||'',csec:$('#csec').checked,styles:vals('styles'),pain:(D.profile&&D.profile.pain)||[]};
+      ppWeeks:+$('#ppw').value||'',csec:$('#csec').checked,styles:vals('styles'),pain:(D.profile&&D.profile.pain)||[],notes:(p.notes||'')};
     np.ppDate=np.ppWeeks!==''?addDays(localDate(),-7*np.ppWeeks):'';
     const er=$('#ferr');
     if(!np.days.length){er.hidden=false;er.textContent='Pick at least one training day.';er.scrollIntoView({block:'center'});return}
     if(np.conds.includes('pp')&&np.ppWeeks===''){er.hidden=false;er.textContent='Enter how many weeks it has been since you gave birth.';er.scrollIntoView({block:'center'});return}
-    D.profile=np;D.plan=buildPlan(np,Date.now()%100000);D.adj={};save();location.hash='#plan';route();
+    D.profile=np;D.formDraft=null;D.intake=null;D.intakeProfile=null;
+    if(aiReady()){save();location.hash='#plan';aiPlan('new')}
+    else{D.plan=buildPlan(np,Date.now()%100000);D.plan.ai=null;D.adj={};save();location.hash='#plan';route()}
   });
 }
 function safety(p){
@@ -695,7 +699,7 @@ function coachBrief(p){
   endurance:'Stamina builds with longer work periods and shorter rests. Add one easy 30-minute walk, cycle or swim a week.',
   mobility:'Little and often wins. Even 5 minutes of the posture moves on rest days helps.',
   general:'Mix of strength and cardio for all-round health. Consistency beats intensity: aim to complete every planned session.'}[p.goal];
-  return`<div class="coach"><h3>Coach’s notes</h3>
+  return`<div class="coach"><h3>${D.plan.ai?'Progression and targets':'Coach’s notes'}</h3>
 <p><b>Week ${w+1}, block ${block}: ${PHASES[bw][0]}.</b> ${PHASES[bw][1]}</p>
 <div class="phase">${PHASES.map((x,i)=>`<div class="${i===bw?'on':''}">Week ${i+1}<br>${x[0]}</div>`).join('')}</div>
 <p>You have ${split[k]}. ${vol}</p>
@@ -720,13 +724,23 @@ function sessCard(key,s0,si){
   return`<div class="card">
 <div class="row between"><div><span class="tag">${s.day!=null?DAYL[s.day]:'My workout'}</span><h3 style="margin-top:8px">${esc(s.title)}</h3><p class="muted small">${esc(FMT[s.fmt][0])} · about ${estMin(s0)} min · ${meta}</p></div>
 <button class="pri" data-start="${key}">Start</button></div>
-${gen?`<p class="focus"><b>Focus:</b> ${esc(FOCUS[s.kind]||'')}</p><p class="focus"><b>Effort:</b> ${esc(effort(s))}</p>`:''}
+${gen?`<p class="focus"><b>Focus:</b> ${esc(s.focus||FOCUS[s.kind]||'')}</p><p class="focus"><b>Effort:</b> ${esc(effort(s))}</p>`:''}
 <ul class="exl">${s.items.map((it,i)=>`<li><div class="nm"><b>${esc(EX[it.id].n)}</b><span class="muted small">${esc(EX[it.id].cue)}</span><br>${linksHtml(it.id)}</div><span class="tgt">${tgt(s,it)}</span>${gen?`<button class="ib" aria-label="Swap ${esc(EX[it.id].n)}" data-swap="${si}:${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg></button>`:''}</li>`).join('')}</ul>
 ${s.warm&&s.warm.length?`<details><summary>Warm-up and cool-down</summary><p class="small">Warm-up, 30s each: ${s.warm.map(id=>esc(EX[id].n)).join(', ')}</p><p class="small">Cool-down, 30s each: ${s.cool.map(id=>esc(EX[id].n)).join(', ')}</p></details>`:''}
 ${gen?`<div class="row" style="margin-top:6px"><button class="ghost" data-regen="${si}">Shuffle this day</button><button class="ghost" data-copy="${si}">Edit as my own</button></div>`:`<div class="row" style="margin-top:6px"><button class="ghost" data-edit="${esc(s.cid)}">Edit</button></div>`}
 </div>`;
 }
+function vPlanning(){
+  app.innerHTML=`<div class="band"><div class="wrap"><h1>Designing your plan</h1><p>Your coach is choosing the format, exercises, sets and rests for each of your training days. This can take up to a minute.</p><p id="plstat" class="small" style="font-weight:700">Looking up trusted sources…</p></div></div>
+<div class="wrap">${D.profile?`<section><h2>Planning for</h2>${profileList(D.profile)}</section>`:''}</div>`;
+}
+function aiNotes(){
+  const a=D.plan.ai;if(!a)return'';
+  return`<div class="coach"><h3>Your coach’s plan</h3>${a.summary?`<p>${esc(plain(a.summary))}</p>`:''}${a.notes&&a.notes.length?`<ul>${a.notes.map(n=>`<li>${esc(plain(n))}</li>`).join('')}</ul>`:''}
+${a.filled?`<p class="small muted">${a.filled} day${a.filled>1?'s':''} came from the built-in planner because the coach’s version didn’t pass the safety checks.</p>`:''}${srcHtml(a.sources)}</div>`;
+}
 function vPlan(){
+  if(AI.planning&&(!D.plan||AI.planning.why==='new'||AI.planning.why==='refresh'))return vPlanning();
   const p=D.profile,pl=D.plan,t=todayIdx(),nx=nextEntry();
   const ns=nx&&eff(nx.e.s);
   const when=nx?(nx.d===t?'Today':DAYL[nx.d]):'';
@@ -740,10 +754,14 @@ ${!ns.custom?`<p class="small">${esc(effort(ns))}</p>`:''}
 <div class="week">${DAYS.map((d,i)=>{const e=dayEntries(i);return`<div class="${e.length?'on':''} ${i===t?'today':''}">${d}<b>${e.length?esc(e[0].s.title.split(' ')[0]):'Rest'}</b></div>`}).join('')}</div>
 </div></div>
 <div class="wrap">
-${D.coachMsg?`<div class="coach"><h3>Coach update</h3><ul>${D.coachMsg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><div class="row"><button class="ghost" id="cmok">Got it</button><a href="#coach" class="ghost" id="cmai" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);text-decoration:none;font-weight:600">Ask the AI coach about this</a></div></div>`:''}
+${AI.planning?`<div class="coach"><h3>Your coach is updating your plan…</h3><p id="plstat" class="small">Looking up trusted sources…</p></div>`:''}
+${AI.planErr?`<p class="warn danger small">${esc(AI.planErr)}</p>`:''}
+${keyCard('Turn on your AI coach','Your plan was made by the built-in planner. Add a free key and your coach will design it around you, explain it, and adjust it as you progress.')}
+${D.coachMsg?`<div class="coach"><h3>Coach update</h3><ul>${D.coachMsg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><div class="row"><button class="ghost" id="cmok">Got it</button>${aiReady()?'<button class="ghost" id="cmai" type="button">Ask the coach about this</button>':''}</div></div>`:''}
 ${checkDue()?`<div class="coach"><h3>Progress check due</h3><p>It\u2019s been two weeks. A 5-minute check lets me adjust your plan: a short fitness test and a few questions.</p><a class="pri" href="#check" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;text-decoration:none;font-weight:600">Start progress check</a></div>`:''}
 ${weekInfo().dl?'<div class="warn small"><b>Recovery week.</b> I\u2019ve made this week lighter based on your last check-in.</div>':''}
 ${safety(p)}
+${aiNotes()}
 ${coachBrief(p)}
 <section><h2>Why this format</h2>
 ${planFmts().map(f=>`<p><b>${esc(FMT[f][0])}.</b> ${esc(FMT[f][1])}</p>`).join('')}
@@ -752,14 +770,19 @@ ${planFmts().map(f=>`<p><b>${esc(FMT[f][0])}.</b> ${esc(FMT[f][1])}</p>`).join('
 <section><h2>This week</h2>
 ${pl.sessions.map((s,si)=>sessCard('g:'+s.day,s,si)).join('')}
 ${D.custom.filter(c=>(c.days||[]).length).map(c=>sessCard('c:'+c.cid,customSession(c))).join('')}
+${aiReady()?`<button class="ghost" id="redo" type="button" ${AI.planning?'disabled':''}>Ask the coach to redesign my plan</button>`:''}
 </section>
+${planChat()}
 <p class="muted small">Form links open ACE Fitness exercise guides and YouTube technique videos. This is general guidance, not medical advice; listen to your body.</p>
 </div>`;
+  bindKeyForm(()=>rerender(vPlan));bindPlanChat();
 }
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const ds=b.dataset;
   if(b.id==='cmok'){D.coachMsg=null;save();rerender(vPlan);return}
+  if(b.id==='cmai'){const q=$('#aq');if(q){q.value='Can you explain the changes after my progress check?';q.scrollIntoView({block:'center'});q.focus()}return}
+  if(b.id==='redo'){if(!AI.planning&&aiReady())aiPlan('refresh');return}
   if(ds.start!==undefined)startWorkout(ds.start);
   else if(ds.swap){const[si,i]=ds.swap.split(':').map(Number);if(swapEx(D.plan.sessions[si],i)){save();rerender(vPlan)}}
   else if(ds.regen!==undefined){const si=+ds.regen,s=D.plan.sessions[si];D.plan.sessions[si]=buildSession(s.day,s.kind,D.profile,Math.floor(Math.random()*1e6));save();rerender(vPlan)}
@@ -902,7 +925,8 @@ ${scale('sleep','Sleep quality')}
     const c={date:localDate(),push:n('#tpu'),pushVar:$('#tpv').value,squat:n('#tsq'),hold:n('#thd'),holdVar:hold,wt:n('#cwt'),waist:n('#cws'),
       energy:+val('energy')||null,sleep:+val('sleep')||null,feel:val('feel')||'right',pain:[...document.querySelectorAll('input[name=pain]:checked')].map(i=>i.value),
       styles:[...document.querySelectorAll('input[name=cstyles]:checked')].map(i=>i.value)};
-    D.coachMsg=applyCheck(c);save();location.hash='#plan';
+    const msgs=applyCheck(c);D.coachMsg=msgs;save();location.hash='#plan';
+    if(aiReady()){D.plan.ai=D.plan.ai||null;aiPlan('check',msgs)}
   });
 }
 function applyCheck(c){
@@ -1084,7 +1108,7 @@ function coachContext(short){
   const plan=D.plan?D.plan.sessions.map(s=>{const e=eff(s);return`${DAYS[s.day]}: ${s.title} - ${e.items.map(it=>EX[it.id].n+' '+tgt(e,it)).join(', ')}`}).join('\n'):'none';
   const log=D.log.slice(short?-3:-10).map(l=>`${l.date} ${l.title}${l.rating?' felt '+l.rating:''}`).join('; ')||'none';
   const chk=D.checks.slice(short?-1:-3).map(k=>`${k.date}: push-ups ${k.push??'-'}, squats ${k.squat??'-'}, hold ${k.hold??'-'}, weight ${k.wt??'-'}kg, energy ${k.energy??'-'}/5, sleep ${k.sleep??'-'}/5, felt ${k.feel}`).join('; ')||'none';
-  return`USER: age ${p.age||'?'}, ${p.wt||'?'} kg, ${p.level} level, goal: ${GOALS.find(g=>g[0]===p.goal)[1]}. Conditions: ${c}${has(p,'pp')?` (${ppWk(p)} weeks postpartum${p.csec?', C-section':''})`:''}. Aches: ${(p.pain||[]).join(', ')||'none'}. Equipment: ${p.equip.join(', ')||'none'}. Likes: ${(p.styles||[]).join(', ')||'strength'}.
+  return`USER: age ${p.age||'?'}, ${p.wt||'?'} kg, ${p.level} level, goal: ${GOALS.find(g=>g[0]===p.goal)[1]}. Conditions: ${c}${has(p,'pp')?` (${ppWk(p)} weeks postpartum${p.csec?', C-section':''})`:''}. Aches: ${(p.pain||[]).join(', ')||'none'}. Equipment: ${p.equip.join(', ')||'none'}. Likes: ${(p.styles||[]).join(', ')||'strength'}. Trains ${p.days.length} days (${p.days.map(d=>DAYS[d]).join(', ')}), ${p.mins} min.${p.other?' Other health notes: '+p.other+'.':''}${p.notes?' Notes: '+p.notes:''}
 ${wi?`Programme week ${wi.w+1}, ${PHASES[wi.bw][0]} phase.`:''}
 PLAN:
 ${plan}
@@ -1110,7 +1134,7 @@ async function aiInit(){
   if(D.set.apiKey){delete D.set.apiKey;save()}
   AI.mode=pickMode();
   try{if(window.claude&&window.claude.use){const s=await window.claude.use('sample');if(s){AI.sample=s;try{const l=await s.limits();AI.web=!!(l&&l.webSearch)}catch(e){}AI.mode='claude'}}}catch(e){}
-  if(location.hash==='#coach')rerender(vCoach);
+  const h=location.hash;if(!h||['#plan','#setup','#intake','#form','#settings'].includes(h))route();
 }
 // Keyless search of trusted sources. Only the question text leaves the phone.
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
@@ -1136,7 +1160,7 @@ async function findSources(q){
 // returns {text, sources}
 async function askAI(history,onText,opts={}){
   if(AI.mode==='claude'){
-    const ctx=AI_RULES+'\nSearch trusted health sites (WHO, NIH, NHS, ACOG, ACSM, Mayo Clinic, peer-reviewed journals) when facts are needed; never put personal details in searches.\n\n'+coachContext(false);
+    const ctx=(opts.rules||AI_RULES)+'\nSearch trusted health sites (WHO, NIH, NHS, ACOG, ACSM, Mayo Clinic, peer-reviewed journals) when facts are needed; never put personal details in searches.\n\n'+coachContext(false);
     const msgs=history.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nUSER MESSAGE\n'+m.content:m.content}));
     const r=await AI.sample(msgs,{webSearch:!!AI.web&&!opts.noSearch,cache:false,onText:({text})=>onText&&onText(text)});
     return{text:r.text||'',sources:r.sources||[]};
@@ -1145,8 +1169,8 @@ async function askAI(history,onText,opts={}){
     const orKey=(D.set.orKey||'').trim(),cbKey=(D.set.cbKey||'').trim();if(!orKey&&!cbKey)throw{code:'nokey'};
     const f=opts.fetch||fetch,last=history[history.length-1].content,max=opts.max||700;
     const sources=opts.noSearch?[]:await findSources(opts.searchQ||last).catch(()=>[]);
-    const sys=AI_RULES+'\n\n'+coachContext(false)+(sources.length?'\n\nSOURCES:\n'+sources.map((s,i)=>`[${i+1}] ${s.title}: ${s.text}`).join('\n'):'')+(opts.extra?'\n\n'+opts.extra:'');
-    const msgs=[{role:'system',content:sys}].concat(history.slice(-8).map(m=>({role:m.role,content:m.content})));
+    const sys=(opts.rules||AI_RULES)+'\n\n'+coachContext(false)+(sources.length?'\n\nSOURCES:\n'+sources.map((s,i)=>`[${i+1}] ${s.title}: ${s.text}`).join('\n'):'')+(opts.extra?'\n\n'+opts.extra:'');
+    const msgs=[{role:'system',content:sys}].concat(history.slice(-(opts.hist||8)).map(m=>({role:m.role,content:m.content})));
     const tries=[];let firstErr=null,daily=null;
     if(orKey&&!opts.only||opts.only==='or'){
       const want=orModel();
@@ -1169,8 +1193,8 @@ async function askAI(history,onText,opts={}){
     const srcP=opts.noSearch?Promise.resolve([]):findSources(opts.searchQ||last).catch(()=>[]);
     const eng=await loadModel();
     const sources=await srcP;
-    const sys=AI_RULES+'\n\n'+coachContext(true)+(sources.length?'\n\nSOURCES:\n'+sources.map((s,i)=>`[${i+1}] ${s.title}: ${s.text}`).join('\n'):'')+(opts.extra?'\n\n'+opts.extra:'');
-    const msgs=[{role:'system',content:sys}].concat(history.slice(-4).map(m=>({role:m.role,content:m.content})));
+    const sys=(opts.rules||AI_RULES)+'\n\n'+coachContext(true)+(sources.length?'\n\nSOURCES:\n'+sources.map((s,i)=>`[${i+1}] ${s.title}: ${s.text}`).join('\n'):'')+(opts.extra?'\n\n'+opts.extra:'');
+    const msgs=[{role:'system',content:sys}].concat(history.slice(-(opts.hist||4)).map(m=>({role:m.role,content:m.content})));
     const req={messages:msgs,stream:true,temperature:0.4,max_tokens:opts.max||450};
     if(/Qwen3/.test(modelId()))req.extra_body={enable_thinking:false};
     const chunks=await eng.chat.completions.create(req);
@@ -1184,24 +1208,188 @@ async function askAI(history,onText,opts={}){
 const safeUrl=u=>/^https:\/\//i.test(u||'');
 const plain=t=>String(t||'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#+\s*/gm,'');
 function srcHtml(src){const s=(src||[]).filter(x=>safeUrl(x.url)).slice(0,6);return s.length?`<div class="src"><b>Sources</b>${s.map((x,i)=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">[${i+1}] ${esc(x.title||x.url)}</a>`).join('')}</div>`:''}
+/* ---------- AI planner: intake chat, plan design, revisions, plan chat ---------- */
+const aiReady=()=>AI.mode==='claude'||AI.mode==='local'||(AI.mode==='api'&&hasKey());
+const ids=a=>a.map(x=>x[0]).join(', ');
+const CHAT_RULES=AI_RULES+`
+- If they ask to change their plan (exercises, days, session length, styles, difficulty), reply briefly and end with one final line exactly like: CHANGE_REQUEST: <one-line summary of the change>`;
+function intakeRules(){return`You are an expert personal trainer with women's health knowledge (PCOS, pregnancy, postpartum), running a first consultation inside a workout app. Have a warm, short chat to learn:
+1. Main goal.
+2. Age, height (cm) and weight (kg).
+3. Current fitness: what exercise they do now and for how long (this sets their level).
+4. Health conditions, injuries, pain or medication. If postpartum: weeks since birth and whether it was a C-section.
+5. Workout styles they enjoy (strength, HIIT, Zumba/dance, yoga, Pilates, boxing, stretching).
+6. Equipment they have.
+7. Which days of the week they can train and how many minutes per session.
+Ask one or two questions at a time in plain, friendly words, and react briefly like a coach would. Don't give medical advice; for serious conditions say they should get their doctor's OK.
+When you know at least goal, days and minutes and have asked about everything else once, write one short sentence saying you're ready to build the plan, then on the final lines write exactly:
+PROFILE_JSON
+{"age":30,"ht":160,"wt":60,"level":"beg","goal":"fat","conds":[],"ppWeeks":null,"csec":false,"other":"","equip":[],"styles":["strength"],"days":[0,2,4],"mins":30,"notes":""}
+Field rules: level one of ${ids(LEVELS)} (beg = new or returning, int = 6+ months regular, adv = 2+ years). goal one of ${ids(GOALS)}. conds from ${ids(CONDS)}. equip from ${ids(EQUIP)} (empty = bodyweight only). styles from ${ids(STYLES)}. days are numbers, 0=Monday … 6=Sunday. mins one of 20, 30, 45, 60. ppWeeks = weeks since birth if postpartum. other = other health notes. notes = anything else useful for planning (routine, likes, dislikes, schedule). Use null when unknown.`}
+const INTAKE_HELLO='Hi, I’m your coach. Let’s build a plan that fits you. What’s your main goal right now, and what does your exercise look like at the moment?';
+function normProfile(j,old){
+  if(!j||typeof j!=='object')return null;
+  const pick=(v,list)=>list.some(x=>x[0]===v)?v:null;
+  const arr=(v,list)=>[...new Set((Array.isArray(v)?v:[]).filter(x=>list.some(z=>z[0]===x)))];
+  const num=(v,a,b)=>{v=+v;return v>=a&&v<=b?Math.round(v):''};
+  const days=[...new Set((Array.isArray(j.days)?j.days:[]).map(Number).filter(d=>Number.isInteger(d)&&d>=0&&d<=6))].sort();
+  const goal=pick(j.goal,GOALS);if(!goal||!days.length)return null;
+  const m=+j.mins||30,mins=[20,30,45,60].reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a);
+  const np={age:num(j.age,12,100),ht:num(j.ht,100,230),wt:num(j.wt,30,250),level:pick(j.level,LEVELS)||'beg',goal,conds:arr(j.conds,CONDS),
+    other:String(j.other||'').slice(0,200),equip:arr(j.equip,EQUIP),styles:arr(j.styles,STYLES),days,mins,csec:!!j.csec,notes:String(j.notes||'').slice(0,400),
+    ppWeeks:'',ppDate:'',pain:(old&&old.pain)||[]};
+  if(!np.styles.length)np.styles=['strength'];
+  if(np.conds.includes('pp')){const w=num(j.ppWeeks,0,104);if(w!==''){np.ppWeeks=w;np.ppDate=addDays(localDate(),-7*w)}else if(old&&old.ppDate){np.ppDate=old.ppDate}else np.ppWeeks=0}
+  return np;
+}
+function profileList(p){
+  const nm=(list,v)=>(list.find(x=>x[0]===v)||[v,v])[1];
+  return`<ul class="small">
+<li><b>Goal:</b> ${esc(nm(GOALS,p.goal))} · <b>Level:</b> ${esc(nm(LEVELS,p.level))}</li>
+<li><b>You:</b> ${p.age?esc(p.age)+' years':'age not given'}${p.ht?', '+esc(p.ht)+' cm':''}${p.wt?', '+esc(p.wt)+' kg':''}</li>
+<li><b>Health:</b> ${esc((p.conds||[]).map(c=>nm(CONDS,c)).join(', ')||'nothing noted')}${has(p,'pp')?` (${ppWk(p)} weeks postpartum${p.csec?', C-section':''})`:''}${p.other?'; '+esc(p.other):''}</li>
+<li><b>Likes:</b> ${esc((p.styles||['strength']).map(x=>nm(STYLES,x)).join(', '))}</li>
+<li><b>Equipment:</b> ${esc((p.equip||[]).map(x=>nm(EQUIP,x)).join(', ')||'bodyweight only')}</li>
+<li><b>Schedule:</b> ${esc((p.days||[]).map(d=>DAYS[d]).join(', '))}, ${p.mins} min</li>
+${p.notes?`<li><b>Notes:</b> ${esc(p.notes)}</li>`:''}</ul>`;
+}
+function splitProfile(t){const i=t.indexOf('PROFILE_JSON');if(i<0)return{text:t};const m=t.slice(i).match(/\{[\s\S]*\}/);let j=null;if(m)try{j=JSON.parse(m[0])}catch(e){}return{text:t.slice(0,i).trim(),json:j}}
+function splitChange(t){const m=t.match(/\n?\s*CHANGE_REQUEST:\s*(.+)\s*$/);return m?{text:t.slice(0,m.index).trim(),change:m[1].trim().slice(0,200)}:{text:t}}
+
+/* safe exercise set and formats for this person */
+function okSet(p){const x=excluded(p),out=new Set();CATS.forEach(([c])=>pool(c,p,x).forEach(e=>out.add(e.id)));return out}
+function okFmts(p){
+  if(isRebuild(p))return['low','flow','yoga','pilates'];
+  const f=['sets','circuit','tabata','low','flow','dance','yoga','pilates','boxing'];
+  return isCapped(p)?f.filter(x=>x!=='tabata'&&x!=='circuit'):f;
+}
+function healthRules(p){
+  const r=p.conds.map(c=>{const k=CONDS.find(z=>z[0]===c);return k?`- ${k[1]}: ${k[3]}`:''}).filter(Boolean);
+  if(has(p,'pp'))r.push(`- About ${ppWk(p)} weeks postpartum${p.csec?' (C-section)':''}. ${isRebuild(p)?'Rebuild phase: only gentle core, pelvic-floor, mobility and easy strength.':ppWk(p)<12?'Core work stays rehab-level.':''} Start sessions with pelvic-floor breathing (pfbreath) where it fits.`);
+  if(isCapped(p))r.push('- Keep intensity moderate (5-6/10), longer rests, no breath holding.');
+  if((p.pain||[]).length)r.push('- Current aches: '+p.pain.join(', ')+'. Moves loading these are already removed.');
+  return r.join('\n')||'- No conditions noted.';
+}
+function planRules(p){
+  const ok=okSet(p),lib=CATS.map(([c,l])=>{const e=[...ok].filter(id=>EX[id].c===c);return e.length?`${l}: ${e.map(id=>id+(EX[id].m==='time'?'(t)':'')).join(', ')}`:''}).filter(Boolean).join('\n');
+  return`You are an expert strength and conditioning coach with women's health knowledge, designing this person's weekly training plan. The app repeats the week in 4-week blocks (Base, Build, Peak, Deload) and adds progression and per-session adjustments itself, so set week 1 at the right starting level.
+Output ONLY one JSON object and nothing else, in this shape:
+{"summary":"2-3 sentences: your approach and why it suits them","notes":["3-5 short coaching notes: weekly activity targets, recovery, food or lifestyle tips for their goal and conditions"],"sessions":[{"day":0,"title":"Short name","kind":"full","fmt":"sets","focus":"one line on what this session does","sets":3,"rest":60,"items":[{"id":"goblet","reps":10},{"id":"plank","secs":30}]},{"day":2,"title":"Short name","kind":"cond","fmt":"circuit","focus":"…","work":40,"rest":20,"rounds":3,"roundRest":60,"items":[{"id":"squat"},{"id":"march"}]}]}
+Rules:
+- Exactly one session for each training day: ${p.days.map(d=>d+'='+DAYL[d]).join(', ')}. Each must fit about ${p.mins} minutes, including the 4-minute warm-up and 3-minute cool-down the app adds.
+- fmt must be one of: ${okFmts(p).join(', ')}. sets = strength sets (use sets, rest; items have reps, or secs for (t) moves). circuit/low = timed stations (work secs, rest, rounds, roundRest). tabata = 20s on/10s off x8, give 4, 6 or 8 items in pairs. flow, yoga, pilates, dance = timed holds or moves (work, rest, rounds). boxing = 3-minute rounds of 3 moves (work, rounds, roundRest).
+- kind is one of: ${Object.keys(KNAME).join(', ')}.
+- Use ONLY these exercise ids, already filtered for their equipment and health ((t) = timed):
+${lib}
+- 4 to 8 exercises per session. Big compound moves first, core last. Vary exercises across the week.
+- Blend the styles they enjoy. Include strength on 2 or more non-consecutive days when their goal or health benefits (fat loss, muscle, strength, PCOS, bone health), unless in a postpartum rebuild phase.
+Health rules:
+${healthRules(p)}`;
+}
+const cInt=(v,a,b,d)=>{v=Math.round(+v);return Number.isFinite(v)?clamp(v,a,b):d};
+function rawSecs(S){
+  let t=(D.set.prep||10)+30*((S.warm||[]).length+(S.cool||[]).length);
+  const it=S.items,iT=i=>i.secs||i.reps*3.5;
+  if(S.fmt==='sets')t+=it.reduce((a,i)=>a+S.sets*(iT(i)+S.rest),0)-S.rest;
+  else if(S.fmt==='tabata'){const b=it.length/2;t+=b*8*30+(b-1)*S.roundRest}
+  else if(S.fmt==='boxing')t+=S.rounds*3*S.work+(S.rounds-1)*S.roundRest;
+  else t+=S.rounds*(it.length*(S.work+S.rest)-S.rest)+(S.rounds-1)*S.roundRest;
+  return t;
+}
+function kindFor(fmt,p){return{sets:'full',circuit:'full',tabata:'cond',low:isRebuild(p)?'rebuild':'cond',flow:'mob'}[fmt]||fmt}
+function aiSession(r,p,ok,fmts){
+  if(!r||typeof r!=='object')return null;
+  const day=+r.day;if(!p.days.includes(day))return null;
+  const fmt=fmts.includes(r.fmt)?r.fmt:null;if(!fmt)return null;
+  const capped=isCapped(p),seen=new Set();
+  let items=(Array.isArray(r.items)?r.items:[]).filter(i=>i&&ok.has(i.id)&&!seen.has(i.id)&&seen.add(i.id)).slice(0,8);
+  const kind=KNAME[r.kind]&&!(isRebuild(p)&&!['rebuild','mob','yoga','pilates'].includes(r.kind))?r.kind:kindFor(fmt,p);
+  const S=Object.assign({day,kind,fmt,title:String(r.title||KNAME[kind]).slice(0,40),focus:String(r.focus||'').slice(0,160),ai:true},warmCool(p));
+  if(fmt==='sets'){
+    S.sets=cInt(r.sets,2,5,3);S.rest=cInt(r.rest,capped?90:30,180,capped?90:60);
+    S.items=items.map(i=>EX[i.id].m==='time'?{id:i.id,secs:cInt(i.secs,15,90,30)}:{id:i.id,reps:cInt(i.reps,4,20,10)});
+  }else if(fmt==='tabata'){
+    items=items.slice(0,items.length-items.length%2);if(items.length<4)return null;
+    S.items=items.map(i=>({id:i.id}));Object.assign(S,{work:20,rest:10,rounds:8,roundRest:60});
+  }else{
+    let work=cInt(r.work,20,75,40),rest=cInt(r.rest,0,60,['dance','boxing'].includes(fmt)?0:20);
+    if(fmt==='low'){work=Math.min(work,40);rest=Math.max(rest,30)}
+    if(capped&&['dance','boxing'].includes(fmt))work=Math.min(work,45);
+    Object.assign(S,{work,rest,rounds:cInt(r.rounds,1,fmt==='boxing'?8:6,3),roundRest:cInt(r.roundRest,0,120,60)});
+    S.items=items.map(i=>({id:i.id,secs:work}));
+  }
+  if(S.items.length<3)return null;
+  if(kind==='rebuild'&&ok.has('pfbreath')&&!S.items.some(i=>i.id==='pfbreath')&&fmt!=='tabata')S.items.unshift(fmt==='sets'?{id:'pfbreath',secs:40}:{id:'pfbreath',secs:S.work});
+  const lim=(p.mins+5)*60;
+  for(let g=0;g<30&&rawSecs(S)>lim;g++){
+    if(fmt==='sets'&&S.sets>2)S.sets--;
+    else if(fmt!=='sets'&&fmt!=='tabata'&&S.rounds>(fmt==='boxing'?2:1))S.rounds--;
+    else if(S.items.length>(fmt==='tabata'?4:3))S.items.splice(fmt==='tabata'?-2:-1,fmt==='tabata'?2:1);
+    else break;
+  }
+  return S;
+}
+// Turn model JSON into a plan the tracker can run. Anything unsafe or unknown is dropped; missing days come from the built-in planner.
+function sanitizePlan(j,p){
+  if(!j||!Array.isArray(j.sessions))throw{plan:1,message:'no plan'};
+  const ok=okSet(p),fmts=okFmts(p),by={};
+  j.sessions.forEach(r=>{const S=aiSession(r,p,ok,fmts);if(S&&!by[S.day])by[S.day]=S});
+  const got=Object.keys(by).length;if(!got)throw{plan:1,message:'unsafe'};
+  const days=p.days.slice().sort((a,b)=>a-b),kinds=splitFor(days.length,p,isCapped(p)),seed=Date.now()%100000;
+  const sessions=days.map((d,i)=>by[d]||buildSession(d,kinds[i],p,seed));
+  const notes=(Array.isArray(j.notes)?j.notes:[]).map(x=>String(x).slice(0,300)).filter(Boolean).slice(0,6);
+  return{sessions,filled:days.length-got,summary:String(j.summary||'').slice(0,600),notes,messages:(Array.isArray(j.messages)?j.messages:[]).map(x=>String(x).slice(0,300)).slice(0,5)};
+}
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw{plan:1,message:'no plan'};return JSON.parse(t.slice(a,b+1))}
+function searchFor(p){return(GOALS.find(g=>g[0]===p.goal)[1]+' exercise '+p.conds.map(c=>c==='pp'?'postpartum':c==='pcos'?'polycystic ovary syndrome':c==='osteo'?'osteoporosis':'').join(' ')).trim()}
+// why: 'new' | 'check' | 'chat' | 'refresh'
+async function aiPlan(why,detail){
+  const p=D.profile;if(!p)return;
+  AI.planning={why,chars:0};AI.planErr='';
+  if(location.hash==='#plan'||!location.hash)rerender(vPlan);
+  const det=Array.isArray(detail)?detail.join(' '):String(detail||'');
+  const req={new:'Design my plan.',refresh:'Redesign my plan from scratch for the coming weeks.',
+    check:`My two-week progress check is in (latest PROGRESS CHECK above). The app already made these changes: ${det} Redesign my sessions for the next two weeks based on my results, how the workouts felt and my energy, sleep and aches. Also add "messages": ["2-4 short coach comments on my progress and what changed"].`,
+    chat:`Change my plan: ${det}. Keep what works and change only what this needs. If it changes my training days or session length, also add "days":[...] and "mins":N. Add "messages": ["1-2 short lines on what you changed"].`}[why];
+  try{
+    if(!aiReady())throw{code:'nokey'};
+    const r=await askAI([{role:'user',content:req+'\nReply with the JSON only.'}],t=>{AI.planning.chars=t.length;const el=$('#plstat');if(el)el.textContent='Writing your sessions'+'.'.repeat(1+Math.floor(t.length/200)%4)},{rules:planRules(p),searchQ:searchFor(p),max:3000,hist:1});
+    const j=parseJSON(r.text);
+    if(why==='chat'){const np=normProfile(Object.assign({},p,{days:j.days||p.days,mins:j.mins||p.mins,ppWeeks:has(p,'pp')?ppWk(p):null}),p);if(np){np.ppDate=p.ppDate;np.ppWeeks=p.ppWeeks;Object.assign(p,{days:np.days,mins:np.mins})}}
+    const out=sanitizePlan(j,p);
+    const start=why==='new'||why==='refresh'||!D.plan?localDate():D.plan.start;
+    D.plan={seed:Date.now()%100000,start,sessions:out.sessions,ai:{summary:out.summary,notes:out.notes,sources:r.sources||[],model:r.model||'',date:localDate(),filled:out.filled}};
+    if(why==='new'||why==='refresh')D.adj={};
+    if(why==='check')D.coachMsg=(D.coachMsg||[]).filter(m=>!/rotated in some new exercises/.test(m)).concat(out.messages.length?out.messages:['Your coach redesigned your sessions for the next two weeks.']);
+    if(why==='chat')D.chat.push({role:'assistant',content:'Done. '+(out.messages.join(' ')||'Your plan is updated.')+' Scroll up to see the new week.'});
+  }catch(e){
+    const msg=e instanceof SyntaxError||(e&&e.plan)?'The coach’s plan came back unreadable or unsafe.':aiErr(e);
+    if(!D.plan||why==='new'){D.plan=buildPlan(p,Date.now()%100000);D.adj={};AI.planErr=msg+' I built your plan with the backup planner for now. Tap “Ask the coach to redesign” to try again.'}
+    else AI.planErr=msg+(why==='check'?' The backup planner made the changes above instead.':' Your plan wasn’t changed.');
+  }
+  AI.planning=null;save();
+  if(location.hash==='#plan'||!location.hash)rerender(vPlan);
+}
+
+/* plan chat (questions inside the plan screen) */
 function chips4(){
-  const p=D.profile||{conds:[]},q=['Review my plan and suggest improvements','How should I warm up and recover better?','What should I eat around my workouts?'];
+  const p=D.profile||{conds:[]},q=['Why did you choose this plan for me?','How should I warm up and recover better?','What should I eat around my workouts?'];
   if(has(p,'pcos'))q.unshift('What exercise helps PCOS most?');
   if(has(p,'pp'))q.unshift('When can I start planks and running after birth?');
-  if(D.checks.length)q.unshift('Analyse my latest progress check and tell me what to focus on');
-  return q.slice(0,5);
+  if(D.checks.length)q.unshift('What should I focus on after my last progress check?');
+  return q.slice(0,4);
 }
 function keySteps(){return`<ol class="small">
 <li>Go to <a href="https://openrouter.ai" target="_blank" rel="noopener">openrouter.ai</a> and tap <b>Sign in</b>. A Google account works. No card is needed.</li>
 <li>Open <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">openrouter.ai/settings/keys</a>, tap <b>Create API key</b>, name it "Workout app", and copy the key (it starts with sk-or-).</li>
 <li>Paste it below and tap <b>Save key</b>.</li></ol>
-<p class="muted small">Free use: up to 50 questions a day and 20 a minute. The daily count resets at 5:30 AM India time. Never add credits and it stays free.</p>`}
+<p class="muted small">Free use: up to 50 AI requests a day and 20 a minute. The daily count resets at 5:30 AM India time. Never add credits and it stays free.</p>`}
 function keyForm(){return`<div class="field"><label for="orkey">OpenRouter key</label><input id="orkey" type="password" autocomplete="off" placeholder="sk-or-..." value="${esc(D.set.orKey||'')}"></div>
-<div class="row"><button class="pri" id="orsave" type="button">Save key</button><button class="ghost" id="ortest" type="button">Test</button>${hasKey()?'<button class="ghost" id="ordel" type="button">Remove key</button>':''}</div><p id="oro" class="small muted"></p>
 <details${D.set.cbKey?' open':''}><summary class="small"><b>Backup for busy times (optional): free Cerebras key</b></summary>
 <p class="small">If every free OpenRouter model is busy, the coach switches to Cerebras, which hosts open models (OpenAI gpt-oss, Llama, Qwen) free for up to about 14,000 requests a day. Sign up at <a href="https://cloud.cerebras.ai" target="_blank" rel="noopener">cloud.cerebras.ai</a>, open <b>API Keys</b>, copy the key (it starts with csk-) and paste it here.</p>
 <div class="field"><label for="cbkey">Cerebras key</label><input id="cbkey" type="password" autocomplete="off" placeholder="csk-..." value="${esc(D.set.cbKey||'')}"></div></details>
-<p class="muted small">Keys are saved only on this phone. Your question, profile and plan are sent to OpenRouter (or Cerebras) and the model's host to get an answer, and free hosts may keep the text. Don't type anything you wouldn't want stored.</p>`}
+<div class="row"><button class="pri" id="orsave" type="button">Save key</button><button class="ghost" id="ortest" type="button">Test</button>${hasKey()?'<button class="ghost" id="ordel" type="button">Remove keys</button>':''}</div><p id="oro" class="small muted"></p>
+<p class="muted small">Keys are saved only on this phone. Your messages, profile and plan are sent to OpenRouter (or Cerebras) and the model's host to get an answer, and free hosts may keep the text. Don't type anything you wouldn't want stored.</p>`}
 function bindKeyForm(after){
   const b=$('#orsave');if(!b)return;
   const grab=()=>{D.set.orKey=$('#orkey').value.trim();D.set.cbKey=$('#cbkey').value.trim();if(!D.set.cbKey)delete D.set.cbKey;CB_MODELS=null;save()};
@@ -1214,52 +1402,43 @@ function bindKeyForm(after){
       o.textContent=out.join(' ')+(out.length<2&&D.set.cbKey&&D.set.orKey?' Testing the next one…':'')}
     if(!out.length)o.textContent='Paste a key first.';AI.mode=m0});
 }
-function modelCard(){
-  if(AI.mode==='api')return hasKey()?'':`<div class="coach"><h3>Turn on your free coach</h3><p class="small">The coach uses a free open-source model (Google's Gemma) hosted online, so nothing downloads to your phone. You need a free OpenRouter key, once.</p>${keySteps()}${keyForm()}</div>`;
-  if(AI.mode!=='local')return'';
-  const ready=AI.engine;
-  return`<div class="coach"><h3>On-device coach</h3><p class="small">${esc(MODELS.find(m=>m[0]===modelId())[1])} runs on your iPhone. Your profile and chats stay on the phone; only your question's key words go to NIH MedlinePlus and Europe PMC to find sources.</p>
-${ready?'<p class="small"><b>Model loaded.</b></p>':`<p class="small">${D.set.modelReady===modelId()?'Downloaded. It loads in a few seconds when you ask a question.':'The first time, the model downloads once over Wi-Fi ('+esc(MODELS.find(m=>m[0]===modelId())[2].split('.')[0])+').'}</p>
-<div class="bar" style="background:var(--line)"><i id="mbar" style="background:var(--work)"></i></div><p id="mstat" class="small muted">${esc(AI.status)}</p>
-<button id="mload" class="ghost">${D.set.modelReady===modelId()?'Load model now':'Download model'}</button>`}</div>`;
+function keyCard(title,why){
+  if(aiReady())return'';
+  if(AI.mode==='local'||!AI.mode)return'';
+  return`<div class="coach"><h3>${esc(title)}</h3><p class="small">${esc(why)} It uses free open-source models (Google's Gemma and others) hosted online, so nothing downloads to your phone. You need a free OpenRouter key, once.</p>${keySteps()}${keyForm()}</div>`;
 }
-function vCoach(){
-  D.chat=D.chat||[];
-  const ready=AI.mode==='api'?hasKey():!!AI.mode;
-  app.innerHTML=`<div class="band"><div class="wrap"><h1>AI coach</h1><p>Ask anything about your training, health conditions, food or recovery. Your coach knows your profile, plan and progress, and checks trusted health sources.</p>
-<p class="small">${AI.mode==='claude'?'Preview: running on Claude here. On your iPhone the app uses a free open-source model.':AI.mode==='local'?'Open-source model running on this phone':'Free open-source model: '+esc(API_MODELS.find(m=>m[0]===orModel())[1])}</p></div></div>
-<div class="wrap">
-${modelCard()}
-<section><div class="chips">${chips4().map(q=>`<button class="ghost" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></section>
-<div id="chat">${D.chat.map(m=>bubble(m)).join('')}</div>
-<div id="rev"></div>
-<form id="af" class="row" style="margin:14px 0;align-items:flex-end"><textarea id="aq" rows="2" placeholder="Ask your coach…" style="flex:1;min-height:52px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font:inherit;font-size:16px;color:inherit"></textarea><button class="pri" id="asend" ${ready?'':'disabled'}>Send</button></form>
+function planChat(){
+  D.chat=D.chat||[];const ready=aiReady();
+  return`<section id="ask"><h2>Ask your coach</h2><p class="muted small">Questions about your plan, health conditions, food or recovery, or ask for changes like “make Fridays dance” or “I hurt my knee”.</p>
+<div class="chips">${chips4().map(q=>`<button class="ghost" data-q="${esc(q)}" ${ready?'':'disabled'}>${esc(q)}</button>`).join('')}</div>
+<div id="chat">${D.chat.map((m,i)=>bubble(m,i)).join('')}</div>
+<form id="af" class="row" style="margin:14px 0;align-items:flex-end"><textarea id="aq" rows="2" placeholder="${ready?'Ask your coach…':'Add your free key above to chat'}" style="flex:1;min-height:52px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font:inherit;font-size:16px;color:inherit"></textarea><button class="pri" id="asend" ${ready?'':'disabled'}>Send</button></form>
 <p id="aerr" class="warn danger small" ${AI.err?'':'hidden'}>${esc(AI.err||'')}</p>
-<div class="row"><button class="ghost" id="aclear">Clear chat</button></div>
-<p class="muted small">AI answers can be wrong. They are not medical advice; check anything important with your doctor.</p>
-</div>`;
-  const ch=$('#chat');if(ch.lastElementChild)ch.lastElementChild.scrollIntoView({block:'end'});
-  $('#af').addEventListener('submit',e=>{e.preventDefault();const q=$('#aq').value.trim();if(q)coachAsk(q)});
-  $('#aclear').addEventListener('click',()=>{D.chat=[];AI.review=null;save();rerender(vCoach)});
-  if($('#mload'))$('#mload').addEventListener('click',async()=>{const b=$('#mload');b.disabled=true;b.textContent='Downloading…';try{await loadModel();rerender(vCoach)}catch(e){showErr(e);b.disabled=false;b.textContent='Try again'}});
-  app.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{if(!ready)return;/^Review my plan/.test(b.dataset.q)?planReview():coachAsk(b.dataset.q)}));
-  bindKeyForm(()=>rerender(vCoach));
-  if(AI.review)renderReview();
+${D.chat.length?'<div class="row"><button class="ghost" id="aclear" type="button">Clear chat</button></div>':''}
+<p class="muted small">AI answers can be wrong. They are not medical advice; check anything important with your doctor.</p></section>`;
+}
+function bindPlanChat(){
+  const f=$('#af');if(!f)return;
+  f.addEventListener('submit',e=>{e.preventDefault();const q=$('#aq').value.trim();if(q)coachAsk(q)});
+  if($('#aclear'))$('#aclear').addEventListener('click',()=>{D.chat=[];AI.err='';save();rerender(vPlan)});
+  app.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>coachAsk(b.dataset.q)));
+  app.querySelectorAll('[data-chg]').forEach(b=>b.addEventListener('click',()=>{const m=D.chat[+b.dataset.chg];if(!m||AI.planning)return;m.applied=true;save();aiPlan('chat',m.change)}));
 }
 function showErr(e){AI.err=aiErr(e);const er=$('#aerr');if(er){er.hidden=false;er.textContent=AI.err}}
-function bubble(m){return`<div class="msg ${m.role}">${m.safety?`<b>${esc(SAFETY)}</b>\n\n`:''}${esc(plain(m.content))}${m.role==='assistant'?srcHtml(m.sources):''}</div>`}
+function bubble(m,i){return`<div class="msg ${m.role}">${m.safety?`<b>${esc(SAFETY)}</b>\n\n`:''}${esc(plain(m.content))}${m.role==='assistant'?srcHtml(m.sources):''}${m.change&&!m.applied&&i!=null?`<div class="row" style="margin-top:10px"><button class="pri" data-chg="${i}">Update my plan: ${esc(m.change)}</button></div>`:''}</div>`}
 async function coachAsk(q){
-  if(AI.busy||!AI.mode||(AI.mode==='api'&&!hasKey()))return;AI.busy=true;AI.err='';
+  if(AI.busy||!aiReady())return;AI.busy=true;AI.err='';
   D.chat.push({role:'user',content:q});const flag=RED.test(q);
-  rerender(vCoach);$('#asend').disabled=true;
+  rerender(vPlan);$('#asend').disabled=true;
   const ch=$('#chat');ch.insertAdjacentHTML('beforeend',bubble({role:'assistant',content:AI.mode==='local'&&!AI.engine?'Loading the on-device model…':'Thinking…',safety:flag}));const el=ch.lastElementChild;el.scrollIntoView({block:'end'});
   try{
     const hist=D.chat.slice(-8).map(m=>({role:m.role,content:m.content}));
     while(hist.length&&hist[0].role!=='user')hist.shift();
-    const r=await askAI(hist,t=>{el.textContent=(flag?SAFETY+'\n\n':'')+plain(t)});
-    D.chat.push({role:'assistant',content:r.text||'(no answer)',sources:r.sources,safety:flag});if(D.chat.length>60)D.chat=D.chat.slice(-60);save();
+    const r=await askAI(hist,t=>{el.textContent=(flag?SAFETY+'\n\n':'')+plain(splitChange(t).text.replace(/\n?\s*CHANGE_REQ[\s\S]*$/,''))},{rules:CHAT_RULES});
+    const sc=splitChange(r.text||'');
+    D.chat.push({role:'assistant',content:sc.text||'(no answer)',sources:r.sources,safety:flag,change:sc.change});if(D.chat.length>60)D.chat=D.chat.slice(-60);save();
   }catch(e){D.chat.pop();showErr(e)}
-  AI.busy=false;if(location.hash==='#coach')rerender(vCoach);
+  AI.busy=false;if($('#af'))rerender(vPlan);
 }
 function aiErr(e){const m=(e&&(e.message||e.code))||String(e)||'Something went wrong.',st=e&&e.status;
   if(e&&e.code==='nokey')return'Add your free OpenRouter key first (Settings › AI coach).';
@@ -1267,44 +1446,66 @@ function aiErr(e){const m=(e&&(e.message||e.code))||String(e)||'Something went w
   if(e&&e.cbnet)return'Your browser couldn’t reach Cerebras, so it can’t be used as a backup on this phone. OpenRouter still works.';
   if(e&&e.all&&!e.daily)return`All ${e.tried||''} free models are busy right now. Wait a minute and try again${D.set.cbKey?'':', or add the optional free Cerebras backup key in Settings › AI coach'}.`;
   if(st===401||/no auth|invalid.*key|user not found/i.test(m))return'OpenRouter didn’t accept the key. Copy it again from openrouter.ai/settings/keys and save it.';
-  if(st===429||/rate.?limit|free-models-per-day/i.test(m))return/per-day|daily/i.test(m)?'You’ve used today’s 50 free OpenRouter questions. It resets at 5:30 AM India time'+(D.set.cbKey?'.':'. Adding the optional free Cerebras key in Settings › AI coach gives you more.'):'The free model is busy or you sent many questions quickly. Wait a minute, or pick another model in Settings › AI coach.';
+  if(st===429||/rate.?limit|free-models-per-day/i.test(m))return/per-day|daily/i.test(m)?'You’ve used today’s 50 free OpenRouter requests. It resets at 5:30 AM India time'+(D.set.cbKey?'.':'. Adding the optional free Cerebras key in Settings › AI coach gives you more.'):'The free models are busy. Wait a minute and try again.';
   if(st===402)return'OpenRouter says this needs credits. Pick a model marked free in Settings › AI coach; the app never needs paid credits.';
   if(st===404&&/data policy|privacy|guardrail/i.test(m))return'OpenRouter blocks free models with your privacy settings. Open openrouter.ai/settings/privacy and allow free model endpoints, then try again.';
-  if(st===404||st===503||st===502)return'That free model is unavailable right now. Pick another in Settings › AI coach and try again.';
+  if(st===404||st===503||st===502)return'That free model is unavailable right now. Try again in a minute.';
   if(/timeout/i.test(m))return'The coach took too long to answer. Try again.';
   if(AI.mode==='api'&&/fetch|network|load failed/i.test(m))return'Couldn’t reach the coach. Check your internet connection and try again.';
   if(/not_granted/i.test(m))return'Claude access wasn’t allowed for this page.';
-  if(/rate/i.test(m))return'Too many requests right now. Wait a minute and try again.';
-  if(/device.?lost|out of memory|OOM|maxBufferSize|storage buffer/i.test(m))return'Your iPhone ran out of memory for this model. Close other apps and try again, or switch to the Lite model in Settings.';
-  if(/quota|storage/i.test(m))return'Not enough free storage to save the model. Free up about 1.5 GB and try again.';
+  if(/device.?lost|out of memory|OOM|maxBufferSize|storage buffer/i.test(m))return'Your iPhone ran out of memory for this model. Switch the coach to Online in Settings.';
+  if(/quota|storage/i.test(m))return'Not enough free storage to save the model. Switch the coach to Online in Settings.';
   if(/fetch|network|Failed to load/i.test(m))return'The model download failed. Check your Wi-Fi and try again.';
   return'The coach couldn’t answer: '+String(m).slice(0,160)}
-async function planReview(){
-  if(AI.busy||!AI.mode||(AI.mode==='api'&&!hasKey())||!D.plan)return;AI.busy=true;
-  const p=D.profile,x=excluded(p);
-  const lib=Object.values(EX).filter(e=>allowed(e,p,x)).map(e=>e.id).join(', ');
-  AI.review={loading:true};rerender(vCoach);
-  const q=`Review my weekly plan for my goal and conditions. Suggest up to 3 exercise swaps that would help.
-Reply with ONLY this JSON and nothing else: {"summary":"2 sentence verdict","changes":[{"day":"Monday","replace":"exercise_id","with":"exercise_id","why":"one short reason"}]}
-"replace" must be an id already in my plan. "with" must be one of: ${lib}.
-Plan ids by day: ${D.plan.sessions.map(s=>DAYL[s.day]+': '+s.items.map(i=>i.id).join(', ')).join(' | ')}`;
-  try{
-    const r=await askAI([{role:'user',content:q}],null,{searchQ:(GOALS.find(g=>g[0]===p.goal)[1]+' exercise '+p.conds.map(c=>c==='pp'?'postpartum':c==='pcos'?'polycystic ovary syndrome':'').join(' ')).trim(),max:600});
-    const m=(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw{message:'The model did not return a review. Try again'+(AI.mode==='local'?', or switch to the Smarter model in Settings.':AI.mode==='api'?', or pick another model in Settings.':'.')};
-    const j=JSON.parse(m[0]);
-    const changes=(j.changes||[]).map(c=>({...c,dayI:DAYL.indexOf(c.day)})).filter(c=>{const s=D.plan.sessions.find(z=>z.day===c.dayI);return s&&EX[c.with]&&allowed(EX[c.with],p,x)&&s.items.some(i=>i.id===c.replace)&&!s.items.some(i=>i.id===c.with)});
-    AI.review={summary:String(j.summary||''),changes,sources:(j.sources||[]).concat(r.sources||[])};
-  }catch(e){AI.review={error:e instanceof SyntaxError?'The model’s review wasn’t readable. Try again.':aiErr(e)}}
-  AI.busy=false;if(location.hash==='#coach')rerender(vCoach);
+
+/* intake: the coach interviews you */
+function vIntake(){
+  const p0=D.profile;
+  if(!D.intake||!D.intake.length)D.intake=[{role:'assistant',content:p0?`Here’s what I have on file. Tell me what’s changed (goal, health, schedule, equipment, what you enjoy) and I’ll update your plan.`:INTAKE_HELLO}];
+  const done=D.intakeProfile;
+  app.innerHTML=`<div class="band"><div class="wrap"><h1>${p0?'Update with your coach':'Meet your coach'}</h1><p>Chat like you would with a personal trainer. Your coach asks about your goals, current fitness, health, what you enjoy and your equipment, then designs your whole plan.</p></div></div>
+<div class="wrap">
+${keyCard('Turn on your AI coach','Your coach needs an AI model to chat and design your plan.')}
+${p0?`<details><summary class="small"><b>Your current profile</b></summary>${profileList(p0)}</details>`:''}
+<div id="chat">${D.intake.map(m=>bubble(m)).join('')}</div>
+${done?`<div class="coach"><h3>Here’s what I’ve got</h3>${profileList(done)}<div class="row"><button class="pri" id="ibuild" style="min-height:52px">${p0?'Update my plan':'Build my plan'}</button><a class="ghost" href="#form" id="ifix" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);text-decoration:none;font-weight:600">Fix details</a></div><p class="muted small">Or keep chatting to change anything.</p></div>`:''}
+<form id="if" class="row" style="margin:14px 0;align-items:flex-end"><textarea id="iq" rows="2" placeholder="Type your answer…" style="flex:1;min-height:52px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font:inherit;font-size:16px;color:inherit"></textarea><button class="pri" id="isend" ${aiReady()?'':'disabled'}>Send</button></form>
+<p id="aerr" class="warn danger small" ${AI.err?'':'hidden'}>${esc(AI.err||'')}</p>
+<div class="row"><button class="ghost" id="irestart" type="button">Start over</button><a href="#form" class="small">Prefer a form? Fill it in yourself</a></div>
+<p class="muted small">Your coach plans exercise, not medical care. Check new routines with your doctor, especially with a health condition, pregnancy or after giving birth.</p>
+</div>`;
+  bindKeyForm(()=>rerender(vIntake));
+  const ch=$('#chat');if(ch.lastElementChild&&D.intake.length>1)ch.lastElementChild.scrollIntoView({block:'end'});
+  $('#if').addEventListener('submit',e=>{e.preventDefault();const q=$('#iq').value.trim();if(q)intakeAsk(q)});
+  $('#irestart').addEventListener('click',()=>{D.intake=null;D.intakeProfile=null;AI.err='';save();rerender(vIntake)});
+  if($('#ibuild'))$('#ibuild').addEventListener('click',()=>{const np=D.intakeProfile;D.profile=np;D.intake=null;D.intakeProfile=null;save();location.hash='#plan';aiPlan(p0&&D.plan?'refresh':'new')});
+  if($('#ifix'))$('#ifix').addEventListener('click',()=>{D.formDraft=D.intakeProfile;save()});
 }
-function renderReview(){
-  const R=AI.review,box=$('#rev');if(!box||!R)return;
-  if(R.loading){box.innerHTML='<div class="coach"><h3>Reviewing your plan…</h3><p class="small">This can take up to a minute.</p></div>';return}
-  if(R.error){box.innerHTML=`<p class="warn danger small">${esc(R.error)}</p>`;return}
-  box.innerHTML=`<div class="coach"><h3>Plan review</h3><p>${esc(plain(R.summary))}</p>
-${R.changes.length?`<ul class="exl">${R.changes.map((c,i)=>`<li><div class="nm"><b>${esc(c.day)}: ${esc(EX[c.replace].n)} → ${esc(EX[c.with].n)}</b><span class="muted small">${esc(c.why||'')}</span></div>${c.done?'<span class="small">Applied</span>':`<button class="pri" data-ap="${i}">Apply</button>`}</li>`).join('')}</ul>`:'<p class="small">No safe swaps suggested right now.</p>'}
-${srcHtml(R.sources)}</div>`;
-  box.querySelectorAll('[data-ap]').forEach(b=>b.addEventListener('click',()=>{const c=R.changes[+b.dataset.ap];const s=D.plan.sessions.find(z=>z.day===c.dayI);const it=s&&s.items.find(i=>i.id===c.replace);if(it){const n=EX[c.with];it.id=n.id;if(s.fmt==='sets'){if(n.m==='time'){it.secs=it.secs||30;delete it.reps}else{it.reps=it.reps||10;delete it.secs}}c.done=true;save();renderReview()}}));
+async function intakeAsk(q){
+  if(AI.busy||!aiReady())return;AI.busy=true;AI.err='';
+  D.intake.push({role:'user',content:q});const flag=RED.test(q);
+  rerender(vIntake);$('#isend').disabled=true;
+  const ch=$('#chat');ch.insertAdjacentHTML('beforeend',bubble({role:'assistant',content:'…',safety:flag}));const el=ch.lastElementChild;el.scrollIntoView({block:'end'});
+  try{
+    const hist=D.intake.slice(1).map(m=>({role:m.role,content:m.content}));
+    hist[0]={role:'user',content:'(Coach opened with: "'+D.intake[0].content+'")\n'+hist[0].content};
+    const r=await askAI(hist,t=>{el.textContent=(flag?SAFETY+'\n\n':'')+plain(splitProfile(t).text)},{rules:intakeRules()+(D.profile?'\n\nTheir CURRENT profile is below: keep anything they don\'t change.':''),noSearch:true,max:900,hist:24});
+    const sp=splitProfile(r.text||'');
+    const np=sp.json?normProfile(sp.json,D.profile):null;
+    if(np)D.intakeProfile=np;
+    D.intake.push({role:'assistant',content:sp.text||(np?'Thanks! I have what I need.':'(no answer)'),safety:flag});
+    if(D.intake.length>40)D.intake.splice(1,2);
+    save();
+  }catch(e){D.intake.pop();showErr(e)}
+  AI.busy=false;if($('#if'))rerender(vIntake);
+}
+function vAbout(){
+  if(!D.profile)return vIntake();
+  const p=D.profile;
+  app.innerHTML=`<div class="band"><div class="wrap"><h1>About me</h1><p>What your coach knows about you. It’s saved only on this phone.</p></div></div>
+<div class="wrap"><section>${profileList(p)}</section>
+<div class="row"><a class="pri" href="#intake" style="display:inline-flex;align-items:center;min-height:52px;padding:0 18px;border-radius:12px;text-decoration:none;font-weight:600">Update by chatting with your coach</a><a class="ghost" href="#form" style="display:inline-flex;align-items:center;min-height:52px;padding:0 16px;border-radius:12px;border:2px solid var(--line);text-decoration:none;font-weight:600">Edit in a form</a></div>
+${safety(p)}</div>`;
 }
 
 /* ---------- audio ---------- */
