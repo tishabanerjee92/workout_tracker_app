@@ -43,6 +43,8 @@ iOS pauses web apps while the phone is locked. The timer uses real clock time, s
 3. In the app, open **Coach** (or **Settings › AI coach**), paste the key, tap **Save key**, then **Test**.
 
 - Free limits: 50 questions a day and 20 a minute on free models. The daily count resets at midnight UTC. Don't add credits and it stays free.
+- If a free model is busy, the app retries automatically through several free open models (Gemma, Nemotron, plus any new free open models OpenRouter lists, then OpenRouter's free router).
+- **Optional backup:** a free [Cerebras](https://cloud.cerebras.ai) key (Settings › AI coach). It's used only when every OpenRouter model is busy or the daily limit is used up, and serves open models such as gpt-oss-120b, Llama and Qwen (about 14,000 requests a day free).
 - If you see a privacy error, open [openrouter.ai/settings/privacy](https://openrouter.ai/settings/privacy) and allow free model endpoints.
 - The key is stored only on your phone and is never in this repository. Your question, profile and plan go to OpenRouter and the model host to get an answer; free hosts may keep that text.
 - **On this phone (experimental)**: Settings › AI coach can switch to an on-device model (Llama 3.2 1B or Qwen3 1.7B, needs iOS 26). It can crash on phones with less memory.
