@@ -1132,6 +1132,7 @@ async function loadModel(){
 function pickMode(){if(AI.sample)return'claude';return D.set.engine==='device'&&webgpuOk()?'local':'api'}
 async function aiInit(){
   if(D.set.apiKey){delete D.set.apiKey;save()}
+  if(D.set.cbKey){delete D.set.cbKey;save()}
   AI.mode=pickMode();
   try{if(window.claude&&window.claude.use){const s=await window.claude.use('sample');if(s){AI.sample=s;try{const l=await s.limits();AI.web=!!(l&&l.webSearch)}catch(e){}AI.mode='claude'}}}catch(e){}
   const h=location.hash;if(!h||['#plan','#setup','#intake','#form','#settings'].includes(h))route();
@@ -1385,14 +1386,11 @@ function keySteps(){return`<ol class="small">
 <li>Paste it below and tap <b>Save key</b>.</li></ol>
 <p class="muted small">Free use: up to 50 AI requests a day and 20 a minute. The daily count resets at 5:30 AM India time. Never add credits and it stays free.</p>`}
 function keyForm(){return`<div class="field"><label for="orkey">OpenRouter key</label><input id="orkey" type="password" autocomplete="off" placeholder="sk-or-..." value="${esc(D.set.orKey||'')}"></div>
-<details${D.set.cbKey?' open':''}><summary class="small"><b>Backup for busy times (optional): free Cerebras key</b></summary>
-<p class="small">If every free OpenRouter model is busy, the coach switches to Cerebras, which hosts open models (OpenAI gpt-oss, Llama, Qwen) free for up to about 14,000 requests a day. Sign up at <a href="https://cloud.cerebras.ai" target="_blank" rel="noopener">cloud.cerebras.ai</a>, open <b>API Keys</b>, copy the key (it starts with csk-) and paste it here.</p>
-<div class="field"><label for="cbkey">Cerebras key</label><input id="cbkey" type="password" autocomplete="off" placeholder="csk-..." value="${esc(D.set.cbKey||'')}"></div></details>
-<div class="row"><button class="pri" id="orsave" type="button">Save key</button><button class="ghost" id="ortest" type="button">Test</button>${hasKey()?'<button class="ghost" id="ordel" type="button">Remove keys</button>':''}</div><p id="oro" class="small muted"></p>
-<p class="muted small">Keys are saved only on this phone. Your messages, profile and plan are sent to OpenRouter (or Cerebras) and the model's host to get an answer, and free hosts may keep the text. Don't type anything you wouldn't want stored.</p>`}
+<div class="row"><button class="pri" id="orsave" type="button">Save key</button><button class="ghost" id="ortest" type="button">Test</button>${hasKey()?'<button class="ghost" id="ordel" type="button">Remove key</button>':''}</div><p id="oro" class="small muted"></p>
+<p class="muted small">Keys are saved only on this phone. Your messages, profile and plan are sent to OpenRouter and the model's host to get an answer, and free hosts may keep the text. Don't type anything you wouldn't want stored.</p>`}
 function bindKeyForm(after){
   const b=$('#orsave');if(!b)return;
-  const grab=()=>{D.set.orKey=$('#orkey').value.trim();D.set.cbKey=$('#cbkey').value.trim();if(!D.set.cbKey)delete D.set.cbKey;CB_MODELS=null;save()};
+  const grab=()=>{D.set.orKey=$('#orkey').value.trim();save()};
   b.addEventListener('click',()=>{grab();$('#oro').textContent=hasKey()?'Saved.':'Removed.';after&&after()});
   if($('#ordel'))$('#ordel').addEventListener('click',()=>{delete D.set.orKey;delete D.set.cbKey;save();after&&after()});
   $('#ortest').addEventListener('click',async()=>{const o=$('#oro');grab();o.textContent='Testing…';
@@ -1444,9 +1442,9 @@ function aiErr(e){const m=(e&&(e.message||e.code))||String(e)||'Something went w
   if(e&&e.code==='nokey')return'Add your free OpenRouter key first (Settings › AI coach).';
   if(e&&e.cb)return'Cerebras didn’t accept that key. Copy it again from cloud.cerebras.ai › API Keys.';
   if(e&&e.cbnet)return'Your browser couldn’t reach Cerebras, so it can’t be used as a backup on this phone. OpenRouter still works.';
-  if(e&&e.all&&!e.daily)return`All ${e.tried||''} free models are busy right now. Wait a minute and try again${D.set.cbKey?'':', or add the optional free Cerebras backup key in Settings › AI coach'}.`;
+  if(e&&e.all&&!e.daily)return`All ${e.tried||''} free models are busy right now. Wait a minute and try again.`;
   if(st===401||/no auth|invalid.*key|user not found/i.test(m))return'OpenRouter didn’t accept the key. Copy it again from openrouter.ai/settings/keys and save it.';
-  if(st===429||/rate.?limit|free-models-per-day/i.test(m))return/per-day|daily/i.test(m)?'You’ve used today’s 50 free OpenRouter requests. It resets at 5:30 AM India time'+(D.set.cbKey?'.':'. Adding the optional free Cerebras key in Settings › AI coach gives you more.'):'The free models are busy. Wait a minute and try again.';
+  if(st===429||/rate.?limit|free-models-per-day/i.test(m))return/per-day|daily/i.test(m)?'You’ve used today’s 50 free OpenRouter requests. It resets at 5:30 AM India time'+'.':'The free models are busy. Wait a minute and try again.';
   if(st===402)return'OpenRouter says this needs credits. Pick a model marked free in Settings › AI coach; the app never needs paid credits.';
   if(st===404&&/data policy|privacy|guardrail/i.test(m))return'OpenRouter blocks free models with your privacy settings. Open openrouter.ai/settings/privacy and allow free model endpoints, then try again.';
   if(st===404||st===503||st===502)return'That free model is unavailable right now. Try again in a minute.';
