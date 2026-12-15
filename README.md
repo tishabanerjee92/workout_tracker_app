@@ -2,7 +2,7 @@
 
 A personal workout planner and tracker that runs on iPhone as a home-screen web app.
 
-**Open it:** https://tishabanerjee92.github.io/workout-tracker-app/
+**Open it:** https://tishabanerjee92.github.io/workout_tracker_app/
 
 ## What it does
 
