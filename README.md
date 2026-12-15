@@ -17,7 +17,7 @@ A personal workout planner and tracker that runs on iPhone as a home-screen web 
 - **Talks to you**: spoken cues for each exercise and rest, "10 seconds left", "halfway", plus countdown beeps.
 - **Plays nicely with music**: cues mix over YouTube Music (or any music app) instead of stopping it.
 - **Form help**: every exercise has a one-line form cue plus links to an ACE Fitness guide and technique videos.
-- **AI coach**: an open-source model (Llama 3.2 1B or Qwen3 1.7B) that runs on your iPhone through WebLLM and WebGPU. It knows your profile, plan, workouts and progress checks, and looks up trusted sources (NIH MedlinePlus and recent reviews and guidelines from Europe PMC) with no API keys. It can also review your plan and suggest exercise swaps you apply with one tap. Built-in safety checks flag warning signs whatever the model says.
+- **AI coach**: a free open-source model (Google Gemma 4) reached through OpenRouter with your own free key, so nothing big downloads to your phone. It knows your profile, plan, workouts and progress checks, and looks up trusted sources (NIH MedlinePlus and recent reviews and guidelines from Europe PMC). It can also review your plan and suggest exercise swaps you apply with one tap. Built-in safety checks flag warning signs whatever the model says. An experimental on-phone mode (WebLLM) is still in Settings.
 - **History** of finished workouts. All data stays on your phone.
 
 ## Install on iPhone
@@ -36,16 +36,21 @@ A personal workout planner and tracker that runs on iPhone as a home-screen web 
 
 iOS pauses web apps while the phone is locked. The timer uses real clock time, so it stays correct and catches up when you unlock, but voice cues can't play while locked. Keeping the screen on avoids this.
 
-## AI coach setup
+## AI coach setup (free)
 
-- Needs **iOS 26 or later** (Safari WebGPU). Open the app from your home screen, go to **Coach** and tap **Download model** on Wi-Fi.
-- **Lite** (Llama 3.2 1B, about 0.7 GB) is the default. **Smarter** (Qwen3 1.7B, about 1 GB) gives better answers on newer iPhones. Switch in **Settings › AI coach model**.
-- Your profile and chats stay on the phone. Only the key words of your question go to NIH MedlinePlus and Europe PMC to find sources.
-- In the Claude preview the coach runs on Claude instead, because the preview can't download models.
+1. Sign in at [openrouter.ai](https://openrouter.ai) (a Google account works, no card needed).
+2. Open [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys), tap **Create API key** and copy it (it starts with `sk-or-`).
+3. In the app, open **Coach** (or **Settings › AI coach**), paste the key, tap **Save key**, then **Test**.
+
+- Free limits: 50 questions a day and 20 a minute on free models. The daily count resets at midnight UTC. Don't add credits and it stays free.
+- If you see a privacy error, open [openrouter.ai/settings/privacy](https://openrouter.ai/settings/privacy) and allow free model endpoints.
+- The key is stored only on your phone and is never in this repository. Your question, profile and plan go to OpenRouter and the model host to get an answer; free hosts may keep that text.
+- **On this phone (experimental)**: Settings › AI coach can switch to an on-device model (Llama 3.2 1B or Qwen3 1.7B, needs iOS 26). It can crash on phones with less memory.
+- In the Claude preview the coach runs on Claude instead.
 
 ## Files
 
 - `index.html` – the whole app (planner, exercise library, tracker)
 - `manifest.webmanifest`, `icon-*.png` – home-screen install
 - `sw.js` – offline cache
-- `web-llm.mjs` – WebLLM 0.2.89 (MLC, Apache-2.0) bundled for the browser; runs the on-device model
+- `web-llm.mjs` – WebLLM 0.2.89 (MLC, Apache-2.0) bundled for the browser; runs the optional on-device model

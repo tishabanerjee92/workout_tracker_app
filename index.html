@@ -980,11 +980,16 @@ ${tg('duck','Lower my music during cues','Off: cues play on top of your music. O
 <div class="field"><label for="prep">Get-ready countdown</label><select id="prep">${[5,10,15,20].map(v=>`<option ${v==s.prep?'selected':''}>${v}</option>`).join('')}</select></div>
 <button id="test">Test voice and beeps</button>
 </section>
-<section><h2>AI coach model</h2>
-<p class="small">The coach runs an open-source model on your iPhone with WebGPU (iOS 26 or later). It downloads once and then works on the phone.</p>
+<section><h2>AI coach</h2>
+<p class="small">Where the coach's model runs:</p>
+${chips('engine',[['api','Online, free (recommended)'],['device','On this phone (experimental)']],[s.engine==='device'?'device':'api'],'radio')}
+${s.engine==='device'?`<p class="small">Runs an open-source model on your iPhone with WebGPU (iOS 26 or later). It downloads about 1 GB and can crash on phones with less memory.</p>
 ${chips('model',MODELS.map(m=>[m[0],m[1]]),[D.set.model||MODELS[0][0]],'radio')}
-<p class="muted small">${MODELS.map(m=>esc(m[1].split(':')[0])+': '+esc(m[2])).join(' ')}</p>
-<button id="mdel" class="ghost">Delete downloaded model</button> <span id="mdelo" class="small muted"></span>
+<p class="muted small">${MODELS.map(m=>esc(m[1].split(':')[0])+': '+esc(m[2])).join(' ')}</p>`:`<p class="small">Free open-source models hosted by OpenRouter. Nothing downloads to your phone.</p>
+${chips('ormodel',API_MODELS.map(m=>[m[0],m[1]]),[orModel()],'radio')}
+<p class="muted small">${API_MODELS.map(m=>esc(m[1].split(' (')[0])+': '+esc(m[2])).join(' ')}</p>
+${hasKey()?'':keySteps()}${keyForm()}`}
+<button id="mdel" class="ghost">Delete downloaded on-phone model</button> <span id="mdelo" class="small muted"></span>
 </section>
 <section><h2>Using it on your iPhone</h2>
 <ol>
@@ -995,21 +1000,31 @@ ${chips('model',MODELS.map(m=>[m[0],m[1]]),[D.set.model||MODELS[0][0]],'radio')}
 <li><b>Silent switch:</b> if you hear no voice, check the ring/silent switch and volume.</li>
 </ol>
 </section>
-<section><h2>Your data</h2><p class="muted small">Your answers, plans, custom workouts and history are stored only on this device.</p>
+<section><h2>Your data</h2><p class="muted small">Your answers, plans, custom workouts and history are stored only on this device. Erasing also removes your coach key.</p>
 <button id="reset" class="ghost">Erase all data</button><p id="rconf" hidden><b>Erase everything?</b> <button id="ryes" class="pri">Yes, erase</button> <button id="rno">Cancel</button></p></section>
 </div>`;
   app.querySelectorAll('input[data-k]').forEach(i=>i.addEventListener('change',()=>{s[i.dataset.k]=i.checked;save()}));
   $('#rate').addEventListener('change',e=>{s.rate=+e.target.value;save()});
   $('#prep').addEventListener('change',e=>{s.prep=+e.target.value;save()});
   $('#test').addEventListener('click',()=>{initAudio();speak('Squats. 40 seconds. Go.');beep(880);setTimeout(()=>beep(880),500);setTimeout(()=>beep(1320,.25),1000)});
+  app.querySelectorAll('input[name=engine]').forEach(i=>i.addEventListener('change',async()=>{s.engine=i.value;save();if(i.value!=='device'&&AI.engine){try{await AI.engine.unload()}catch(e){}AI.engine=null}AI.mode=pickMode();rerender(vSettings)}));
+  app.querySelectorAll('input[name=ormodel]').forEach(i=>i.addEventListener('change',()=>{s.orModel=i.value;save()}));
+  bindKeyForm(()=>rerender(vSettings));
   app.querySelectorAll('input[name=model]').forEach(i=>i.addEventListener('change',async()=>{s.model=i.value;save();if(AI.engine){try{await AI.engine.unload()}catch(e){}AI.engine=null}AI.status=''}));
   $('#mdel').addEventListener('click',async()=>{const o=$('#mdelo');try{if(!WL)WL=await import('./web-llm.mjs');for(const m of MODELS)await WL.deleteModelAllInfoInCache(m[0]);if(AI.engine){await AI.engine.unload();AI.engine=null}delete s.modelReady;save();o.textContent='Deleted.'}catch(e){o.textContent='Nothing to delete here.'}});
   $('#reset').addEventListener('click',()=>{$('#rconf').hidden=false});
   $('#rno').addEventListener('click',()=>{$('#rconf').hidden=true});
-  $('#ryes').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch(e){}delete s.apiKey;D={profile:null,plan:null,log:[],custom:[],adj:{},checks:[],pending:null,set:s};location.hash='#setup';route()});
+  $('#ryes').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch(e){}delete s.apiKey;delete s.orKey;D={profile:null,plan:null,log:[],custom:[],adj:{},checks:[],pending:null,set:s};location.hash='#setup';route()});
 }
 
-/* ---------- AI coach: on-device open-source model (WebLLM) + keyless trusted search ---------- */
+/* ---------- AI coach: free open-source model over OpenRouter (default) or on-device (WebLLM) + keyless trusted search ---------- */
+const API_MODELS=[
+['google/gemma-4-31b-it:free','Gemma 4 31B (Google, open-source)','Best answers of the free open models.'],
+['google/gemma-4-26b-a4b-it:free','Gemma 4 26B A4B (Google, open-source)','Faster replies, nearly as good.'],
+['openrouter/free','Any free model','OpenRouter picks whichever free model is up. Use it if the others are busy.']];
+const OR_URL='https://openrouter.ai/api/v1/chat/completions';
+const orModel=()=>D.set.orModel||API_MODELS[0][0];
+const hasKey=()=>!!(D.set.orKey||'').trim();
 const MODELS=[
 ['Llama-3.2-1B-Instruct-q4f16_1-MLC','Lite: Llama 3.2 1B (Meta)','About 0.7 GB download. Fastest, works on most iPhones that run iOS 26.'],
 ['Qwen3-1.7B-q4f16_1-MLC','Smarter: Qwen3 1.7B (Alibaba)','About 1 GB download. Better answers, needs a newer iPhone (iPhone 15 Pro or later recommended).']];
@@ -1050,9 +1065,10 @@ async function loadModel(){
   })();
   try{return await AI.loading}catch(e){AI.loading=null;throw e}finally{if(AI.engine)AI.loading=null}
 }
+function pickMode(){if(AI.sample)return'claude';return D.set.engine==='device'&&webgpuOk()?'local':'api'}
 async function aiInit(){
   if(D.set.apiKey){delete D.set.apiKey;save()}
-  if(webgpuOk()&&!(window.claude&&window.claude.use))AI.mode='local';
+  AI.mode=pickMode();
   try{if(window.claude&&window.claude.use){const s=await window.claude.use('sample');if(s){AI.sample=s;try{const l=await s.limits();AI.web=!!(l&&l.webSearch)}catch(e){}AI.mode='claude'}}}catch(e){}
   if(location.hash==='#coach')rerender(vCoach);
 }
@@ -1085,6 +1101,28 @@ async function askAI(history,onText,opts={}){
     const r=await AI.sample(msgs,{webSearch:!!AI.web&&!opts.noSearch,cache:false,onText:({text})=>onText&&onText(text)});
     return{text:r.text||'',sources:r.sources||[]};
   }
+  if(AI.mode==='api'){
+    const key=(D.set.orKey||'').trim();if(!key)throw{code:'nokey'};
+    const last=history[history.length-1].content;
+    const sources=opts.noSearch?[]:await findSources(opts.searchQ||last).catch(()=>[]);
+    const sys=AI_RULES+'\n\n'+coachContext(false)+(sources.length?'\n\nSOURCES:\n'+sources.map((s,i)=>`[${i+1}] ${s.title}: ${s.text}`).join('\n'):'')+(opts.extra?'\n\n'+opts.extra:'');
+    const msgs=[{role:'system',content:sys}].concat(history.slice(-8).map(m=>({role:m.role,content:m.content})));
+    const m=orModel(),fb=API_MODELS.map(x=>x[0]).filter(x=>x!==m&&x!=='openrouter/free');
+    const body={model:m,messages:msgs,stream:true,temperature:0.4,max_tokens:opts.max||700};
+    if(m!=='openrouter/free')body.models=[m].concat(fb);
+    const r=await withTimeout((opts.fetch||fetch)(OR_URL,{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json','X-Title':'Workout Tracker App'},body:JSON.stringify(body)}),60000);
+    if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw{status:r.status,message:(j.error&&j.error.message)||('HTTP '+r.status)}}
+    let text='',buf='';
+    const rd=r.body.getReader(),dec=new TextDecoder();
+    for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+      let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
+        if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;
+        let j;try{j=JSON.parse(d)}catch(e){continue}
+        if(j.error)throw{status:j.error.code,message:j.error.message};
+        const t=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(t){text+=t;onText&&onText(text)}}}
+    text=text.replace(/<think>[\s\S]*?<\/think>/g,'').trim();
+    return{text,sources};
+  }
   if(AI.mode==='local'){
     const last=history[history.length-1].content;
     const srcP=opts.noSearch?Promise.resolve([]):findSources(opts.searchQ||last).catch(()=>[]);
@@ -1112,7 +1150,23 @@ function chips4(){
   if(D.checks.length)q.unshift('Analyse my latest progress check and tell me what to focus on');
   return q.slice(0,5);
 }
+function keySteps(){return`<ol class="small">
+<li>Go to <a href="https://openrouter.ai" target="_blank" rel="noopener">openrouter.ai</a> and tap <b>Sign in</b>. A Google account works. No card is needed.</li>
+<li>Open <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">openrouter.ai/settings/keys</a>, tap <b>Create API key</b>, name it "Workout app", and copy the key (it starts with sk-or-).</li>
+<li>Paste it below and tap <b>Save key</b>.</li></ol>
+<p class="muted small">Free use: up to 50 questions a day and 20 a minute. The daily count resets at 5:30 AM India time. Never add credits and it stays free.</p>`}
+function keyForm(){return`<div class="field"><label for="orkey">OpenRouter key</label><input id="orkey" type="password" autocomplete="off" placeholder="sk-or-..." value="${esc(D.set.orKey||'')}"></div>
+<div class="row"><button class="pri" id="orsave" type="button">Save key</button><button class="ghost" id="ortest" type="button">Test</button>${hasKey()?'<button class="ghost" id="ordel" type="button">Remove key</button>':''}</div><p id="oro" class="small muted"></p>
+<p class="muted small">The key is saved only on this phone. Your question, profile and plan are sent to OpenRouter and the model's host to get an answer, and free hosts may keep the text. Don't type anything you wouldn't want stored.</p>`}
+function bindKeyForm(after){
+  const b=$('#orsave');if(!b)return;
+  b.addEventListener('click',()=>{D.set.orKey=$('#orkey').value.trim();save();$('#oro').textContent=hasKey()?'Saved.':'Removed.';after&&after()});
+  if($('#ordel'))$('#ordel').addEventListener('click',()=>{delete D.set.orKey;save();after&&after()});
+  $('#ortest').addEventListener('click',async()=>{const o=$('#oro');D.set.orKey=$('#orkey').value.trim();save();o.textContent='Testing…';
+    const m0=AI.mode;AI.mode='api';try{const r=await askAI([{role:'user',content:'Reply with the single word OK.'}],null,{noSearch:true,max:10});o.textContent=r.text?'Working. The coach is ready.':'Connected, but the model gave an empty reply. Try again.'}catch(e){o.textContent=aiErr(e)}AI.mode=m0});
+}
 function modelCard(){
+  if(AI.mode==='api')return hasKey()?'':`<div class="coach"><h3>Turn on your free coach</h3><p class="small">The coach uses a free open-source model (Google's Gemma) hosted online, so nothing downloads to your phone. You need a free OpenRouter key, once.</p>${keySteps()}${keyForm()}</div>`;
   if(AI.mode!=='local')return'';
   const ready=AI.engine;
   return`<div class="coach"><h3>On-device coach</h3><p class="small">${esc(MODELS.find(m=>m[0]===modelId())[1])} runs on your iPhone. Your profile and chats stay on the phone; only your question's key words go to NIH MedlinePlus and Europe PMC to find sources.</p>
@@ -1122,30 +1176,31 @@ ${ready?'<p class="small"><b>Model loaded.</b></p>':`<p class="small">${D.set.mo
 }
 function vCoach(){
   D.chat=D.chat||[];
-  const ready=!!AI.mode;
+  const ready=AI.mode==='api'?hasKey():!!AI.mode;
   app.innerHTML=`<div class="band"><div class="wrap"><h1>AI coach</h1><p>Ask anything about your training, health conditions, food or recovery. Your coach knows your profile, plan and progress, and checks trusted health sources.</p>
-<p class="small">${AI.mode==='claude'?'Preview: running on Claude here. On your iPhone the app uses an open-source model on the phone.':AI.mode==='local'?'Open-source model running on this phone':'Not available on this device'}</p></div></div>
+<p class="small">${AI.mode==='claude'?'Preview: running on Claude here. On your iPhone the app uses a free open-source model.':AI.mode==='local'?'Open-source model running on this phone':'Free open-source model: '+esc(API_MODELS.find(m=>m[0]===orModel())[1])}</p></div></div>
 <div class="wrap">
-${ready?modelCard():`<div class="coach"><h3>Not supported here</h3><p>The on-device coach needs Safari with WebGPU: iOS 26 or later, or a recent desktop browser. Update iOS in Settings › General › Software Update, then open the app from your home screen again.</p></div>`}
+${modelCard()}
 <section><div class="chips">${chips4().map(q=>`<button class="ghost" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></section>
 <div id="chat">${D.chat.map(m=>bubble(m)).join('')}</div>
 <div id="rev"></div>
 <form id="af" class="row" style="margin:14px 0;align-items:flex-end"><textarea id="aq" rows="2" placeholder="Ask your coach…" style="flex:1;min-height:52px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font:inherit;font-size:16px;color:inherit"></textarea><button class="pri" id="asend" ${ready?'':'disabled'}>Send</button></form>
-<p id="aerr" class="warn danger small" hidden></p>
+<p id="aerr" class="warn danger small" ${AI.err?'':'hidden'}>${esc(AI.err||'')}</p>
 <div class="row"><button class="ghost" id="aclear">Clear chat</button></div>
-<p class="muted small">AI answers can be wrong, and a small on-phone model makes more mistakes than a large one. They are not medical advice; check anything important with your doctor.</p>
+<p class="muted small">AI answers can be wrong. They are not medical advice; check anything important with your doctor.</p>
 </div>`;
   const ch=$('#chat');if(ch.lastElementChild)ch.lastElementChild.scrollIntoView({block:'end'});
   $('#af').addEventListener('submit',e=>{e.preventDefault();const q=$('#aq').value.trim();if(q)coachAsk(q)});
   $('#aclear').addEventListener('click',()=>{D.chat=[];AI.review=null;save();rerender(vCoach)});
   if($('#mload'))$('#mload').addEventListener('click',async()=>{const b=$('#mload');b.disabled=true;b.textContent='Downloading…';try{await loadModel();rerender(vCoach)}catch(e){showErr(e);b.disabled=false;b.textContent='Try again'}});
-  app.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{if(!AI.mode)return;/^Review my plan/.test(b.dataset.q)?planReview():coachAsk(b.dataset.q)}));
+  app.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{if(!ready)return;/^Review my plan/.test(b.dataset.q)?planReview():coachAsk(b.dataset.q)}));
+  bindKeyForm(()=>rerender(vCoach));
   if(AI.review)renderReview();
 }
-function showErr(e){const er=$('#aerr');if(er){er.hidden=false;er.textContent=aiErr(e)}}
+function showErr(e){AI.err=aiErr(e);const er=$('#aerr');if(er){er.hidden=false;er.textContent=AI.err}}
 function bubble(m){return`<div class="msg ${m.role}">${m.safety?`<b>${esc(SAFETY)}</b>\n\n`:''}${esc(plain(m.content))}${m.role==='assistant'?srcHtml(m.sources):''}</div>`}
 async function coachAsk(q){
-  if(AI.busy||!AI.mode)return;AI.busy=true;
+  if(AI.busy||!AI.mode||(AI.mode==='api'&&!hasKey()))return;AI.busy=true;AI.err='';
   D.chat.push({role:'user',content:q});const flag=RED.test(q);
   rerender(vCoach);$('#asend').disabled=true;
   const ch=$('#chat');ch.insertAdjacentHTML('beforeend',bubble({role:'assistant',content:AI.mode==='local'&&!AI.engine?'Loading the on-device model…':'Thinking…',safety:flag}));const el=ch.lastElementChild;el.scrollIntoView({block:'end'});
@@ -1157,7 +1212,15 @@ async function coachAsk(q){
   }catch(e){D.chat.pop();showErr(e)}
   AI.busy=false;if(location.hash==='#coach')rerender(vCoach);
 }
-function aiErr(e){const m=(e&&(e.message||e.code))||String(e)||'Something went wrong.';
+function aiErr(e){const m=(e&&(e.message||e.code))||String(e)||'Something went wrong.',st=e&&e.status;
+  if(e&&e.code==='nokey')return'Add your free OpenRouter key first (Settings › AI coach).';
+  if(st===401||/no auth|invalid.*key|user not found/i.test(m))return'OpenRouter didn’t accept the key. Copy it again from openrouter.ai/settings/keys and save it.';
+  if(st===429||/rate.?limit|free-models-per-day/i.test(m))return/per-day|daily/i.test(m)?'You’ve used today’s 50 free questions. It resets at 5:30 AM India time.':'The free model is busy or you sent many questions quickly. Wait a minute, or pick another model in Settings › AI coach.';
+  if(st===402)return'OpenRouter says this needs credits. Pick a model marked free in Settings › AI coach; the app never needs paid credits.';
+  if(st===404&&/data policy|privacy|guardrail/i.test(m))return'OpenRouter blocks free models with your privacy settings. Open openrouter.ai/settings/privacy and allow free model endpoints, then try again.';
+  if(st===404||st===503||st===502)return'That free model is unavailable right now. Pick another in Settings › AI coach and try again.';
+  if(/timeout/i.test(m))return'The coach took too long to answer. Try again.';
+  if(AI.mode==='api'&&/fetch|network|load failed/i.test(m))return'Couldn’t reach the coach. Check your internet connection and try again.';
   if(/not_granted/i.test(m))return'Claude access wasn’t allowed for this page.';
   if(/rate/i.test(m))return'Too many requests right now. Wait a minute and try again.';
   if(/device.?lost|out of memory|OOM|maxBufferSize|storage buffer/i.test(m))return'Your iPhone ran out of memory for this model. Close other apps and try again, or switch to the Lite model in Settings.';
@@ -1165,7 +1228,7 @@ function aiErr(e){const m=(e&&(e.message||e.code))||String(e)||'Something went w
   if(/fetch|network|Failed to load/i.test(m))return'The model download failed. Check your Wi-Fi and try again.';
   return'The coach couldn’t answer: '+String(m).slice(0,160)}
 async function planReview(){
-  if(AI.busy||!AI.mode||!D.plan)return;AI.busy=true;
+  if(AI.busy||!AI.mode||(AI.mode==='api'&&!hasKey())||!D.plan)return;AI.busy=true;
   const p=D.profile,x=excluded(p);
   const lib=Object.values(EX).filter(e=>allowed(e,p,x)).map(e=>e.id).join(', ');
   AI.review={loading:true};rerender(vCoach);
@@ -1175,7 +1238,7 @@ Reply with ONLY this JSON and nothing else: {"summary":"2 sentence verdict","cha
 Plan ids by day: ${D.plan.sessions.map(s=>DAYL[s.day]+': '+s.items.map(i=>i.id).join(', ')).join(' | ')}`;
   try{
     const r=await askAI([{role:'user',content:q}],null,{searchQ:(GOALS.find(g=>g[0]===p.goal)[1]+' exercise '+p.conds.map(c=>c==='pp'?'postpartum':c==='pcos'?'polycystic ovary syndrome':'').join(' ')).trim(),max:600});
-    const m=(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw{message:'The model did not return a review. Try again'+(AI.mode==='local'?', or switch to the Smarter model in Settings.':'.')};
+    const m=(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw{message:'The model did not return a review. Try again'+(AI.mode==='local'?', or switch to the Smarter model in Settings.':AI.mode==='api'?', or pick another model in Settings.':'.')};
     const j=JSON.parse(m[0]);
     const changes=(j.changes||[]).map(c=>({...c,dayI:DAYL.indexOf(c.day)})).filter(c=>{const s=D.plan.sessions.find(z=>z.day===c.dayI);return s&&EX[c.with]&&allowed(EX[c.with],p,x)&&s.items.some(i=>i.id===c.replace)&&!s.items.some(i=>i.id===c.with)});
     AI.review={summary:String(j.summary||''),changes,sources:(j.sources||[]).concat(r.sources||[])};
