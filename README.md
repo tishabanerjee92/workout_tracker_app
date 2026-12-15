@@ -17,6 +17,7 @@ A personal workout planner and tracker that runs on iPhone as a home-screen web 
 - **Talks to you**: spoken cues for each exercise and rest, "10 seconds left", "halfway", plus countdown beeps.
 - **Plays nicely with music**: cues mix over YouTube Music (or any music app) instead of stopping it.
 - **Form help**: every exercise has a one-line form cue plus links to an ACE Fitness guide and technique videos.
+- **AI coach**: a chat with Claude that knows your profile, plan, workouts and progress checks, searches trusted health sources (WHO, NIH, NHS, ACOG, ACSM, Mayo Clinic and others) and shows its sources. It can also review your plan and suggest exercise swaps you apply with one tap.
 - **History** of finished workouts. All data stays on your phone.
 
 ## Install on iPhone
@@ -35,8 +36,14 @@ A personal workout planner and tracker that runs on iPhone as a home-screen web 
 
 iOS pauses web apps while the phone is locked. The timer uses real clock time, so it stays correct and catches up when you unlock, but voice cues can't play while locked. Keeping the screen on avoids this.
 
+## AI coach setup
+
+- **Inside the Claude app** (the artifact preview) the coach works with no setup.
+- **In the installed app** (GitHub Pages) add your own Anthropic API key in **Settings › AI coach**. Create it in the Claude Console under API keys and set a monthly spend limit there. The key is stored only on your phone and is sent only to Anthropic. Never commit a key to this repository.
+
 ## Files
 
 - `index.html` – the whole app (planner, exercise library, tracker)
 - `manifest.webmanifest`, `icon-*.png` – home-screen install
 - `sw.js` – offline cache
+- `anthropic-sdk.mjs` – the official Anthropic TypeScript SDK (v1.16.0) bundled for the browser, used by the AI coach

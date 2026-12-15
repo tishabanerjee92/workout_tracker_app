@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Workout Tracker App</title>
-<meta name="claude:search" content="A personal workout planner and tracker for iPhone. You answer questions about your goal, fitness level, health conditions, equipment and training days, and it builds a coached weekly plan with a suggested format such as circuits, Tabata, strength sets or a mobility flow, progressing over 4-week blocks. You can also build custom workouts by picking exercises, reps and rounds, blend styles like dance cardio, yoga, Pilates and boxing, and do a progress check every two weeks that adjusts the plan. A full-screen tracker then runs each exercise and rest with big countdown timers, spoken cues, beeps and links to form guides and videos.">
+<meta name="claude:search" content="A personal workout planner and tracker for iPhone. You answer questions about your goal, fitness level, health conditions, equipment and training days, and it builds a coached weekly plan with a suggested format such as circuits, Tabata, strength sets or a mobility flow, progressing over 4-week blocks. You can also build custom workouts by picking exercises, reps and rounds, blend styles like dance cardio, yoga, Pilates and boxing, and do a progress check every two weeks that adjusts the plan. An AI coach chat answers questions using your profile and trusted health sources. A full-screen tracker then runs each exercise and rest with big countdown timers, spoken cues, beeps and links to form guides and videos.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -102,8 +102,14 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .ctrl .big{background:#fff;color:#15171a;font-size:20px}
 #t-wl{font-size:13px;opacity:.85;text-align:center;margin-top:8px}
 @media(prefers-reduced-motion:reduce){#trk{transition:none}}
-nav.tabs{grid-template-columns:repeat(5,1fr)}
-nav.tabs a{font-size:12px}
+nav.tabs{grid-template-columns:repeat(6,1fr)}
+nav.tabs a{font-size:11px;text-align:center;line-height:1.15}
+.msg{white-space:pre-wrap;padding:12px 14px;border-radius:16px;margin:10px 0;max-width:92%}
+.msg.user{background:var(--ink);color:var(--bg);margin-left:auto}
+.msg.assistant{background:var(--card)}
+.src{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:13px;white-space:normal}
+.src a{color:var(--rest);font-weight:600}
+.chips .ghost{text-align:left;font-size:14px}
 .phase{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
 .phase div{border-radius:10px;padding:8px;background:var(--card);font-size:13px;font-weight:600;text-align:center}
 .phase div.on{background:var(--work);color:#fff}
@@ -125,6 +131,7 @@ nav.tabs a{font-size:12px}
 <nav class="tabs" id="tabs">
 <a href="#plan" data-t="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Plan</a>
 <a href="#custom" data-t="custom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>My workouts</a>
+<a href="#coach" data-t="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>Coach</a>
 <a href="#history" data-t="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>History</a>
 <a href="#setup" data-t="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>About me</a>
 <a href="#settings" data-t="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</a>
@@ -605,7 +612,7 @@ function route(){
   let v=h||(D.plan?'plan':'setup');
   if(v==='plan'&&!D.plan)v='setup';
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===(v==='check'?'history':v)));
-  ({plan:vPlan,custom:vCustom,history:vHist,setup:vSetup,settings:vSettings,check:vCheck}[v]||vPlan)();
+  ({plan:vPlan,custom:vCustom,history:vHist,setup:vSetup,settings:vSettings,check:vCheck,coach:vCoach}[v]||vPlan)();
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
@@ -733,7 +740,7 @@ ${!ns.custom?`<p class="small">${esc(effort(ns))}</p>`:''}
 <div class="week">${DAYS.map((d,i)=>{const e=dayEntries(i);return`<div class="${e.length?'on':''} ${i===t?'today':''}">${d}<b>${e.length?esc(e[0].s.title.split(' ')[0]):'Rest'}</b></div>`}).join('')}</div>
 </div></div>
 <div class="wrap">
-${D.coachMsg?`<div class="coach"><h3>Coach update</h3><ul>${D.coachMsg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><button class="ghost" id="cmok">Got it</button></div>`:''}
+${D.coachMsg?`<div class="coach"><h3>Coach update</h3><ul>${D.coachMsg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><div class="row"><button class="ghost" id="cmok">Got it</button><a href="#coach" class="ghost" id="cmai" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);text-decoration:none;font-weight:600">Ask the AI coach about this</a></div></div>`:''}
 ${checkDue()?`<div class="coach"><h3>Progress check due</h3><p>It\u2019s been two weeks. A 5-minute check lets me adjust your plan: a short fitness test and a few questions.</p><a class="pri" href="#check" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;text-decoration:none;font-weight:600">Start progress check</a></div>`:''}
 ${weekInfo().dl?'<div class="warn small"><b>Recovery week.</b> I\u2019ve made this week lighter based on your last check-in.</div>':''}
 ${safety(p)}
@@ -973,6 +980,12 @@ ${tg('duck','Lower my music during cues','Off: cues play on top of your music. O
 <div class="field"><label for="prep">Get-ready countdown</label><select id="prep">${[5,10,15,20].map(v=>`<option ${v==s.prep?'selected':''}>${v}</option>`).join('')}</select></div>
 <button id="test">Test voice and beeps</button>
 </section>
+<section><h2>AI coach</h2>
+<p class="small">Inside the Claude app the coach works without setup. In the installed app it needs your own Anthropic API key: Claude Console › API keys. Set a monthly spend limit there; a typical question costs a few cents.</p>
+<div class="field"><label for="akey">Anthropic API key</label><input id="akey" type="password" autocomplete="off" placeholder="${s.apiKey?'Saved on this phone':'sk-ant-…'}"></div>
+<div class="row"><button id="aksave" class="pri">Save key</button>${s.apiKey?'<button id="akdel" class="ghost">Remove key</button>':''}</div>
+<p class="muted small">The key is stored only in this app on this phone and sent only to Anthropic. Your questions, profile, plan and progress go to Anthropic to answer them. Don't use this on a shared device.</p>
+</section>
 <section><h2>Using it on your iPhone</h2>
 <ol>
 <li><b>Install:</b> open this app in Safari, tap Share, then <b>Add to Home Screen</b>. Open it from the home-screen icon.</li>
@@ -989,9 +1002,164 @@ ${tg('duck','Lower my music during cues','Off: cues play on top of your music. O
   $('#rate').addEventListener('change',e=>{s.rate=+e.target.value;save()});
   $('#prep').addEventListener('change',e=>{s.prep=+e.target.value;save()});
   $('#test').addEventListener('click',()=>{initAudio();speak('Squats. 40 seconds. Go.');beep(880);setTimeout(()=>beep(880),500);setTimeout(()=>beep(1320,.25),1000)});
+  $('#aksave').addEventListener('click',()=>{const v=$('#akey').value.trim();if(v){s.apiKey=v;save();AI.mode=AI.mode==='claude'?'claude':'api';rerender(vSettings)}});
+  if($('#akdel'))$('#akdel').addEventListener('click',()=>{delete s.apiKey;save();if(AI.mode==='api')AI.mode=null;rerender(vSettings)});
   $('#reset').addEventListener('click',()=>{$('#rconf').hidden=false});
   $('#rno').addEventListener('click',()=>{$('#rconf').hidden=true});
-  $('#ryes').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch(e){}D={profile:null,plan:null,log:[],custom:[],adj:{},checks:[],pending:null,set:s};location.hash='#setup';route()});
+  $('#ryes').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch(e){}delete s.apiKey;D={profile:null,plan:null,log:[],custom:[],adj:{},checks:[],pending:null,set:s};location.hash='#setup';route()});
+}
+
+/* ---------- AI coach (Claude + web search) ---------- */
+const TRUSTED=['who.int','nih.gov','medlineplus.gov','cdc.gov','nhs.uk','nice.org.uk','mayoclinic.org','clevelandclinic.org','health.harvard.edu','hopkinsmedicine.org','acog.org','rcog.org.uk','acsm.org','acefitness.org','nsca.com','heart.org','diabetes.org','monash.edu','bmj.com','thelancet.com','jamanetwork.com','cochranelibrary.com','healthdirect.gov.au','icmr.gov.in','pelvicfloorfirst.org.au','sciencedirect.com','springer.com','wiley.com','nature.com'];
+const AI={mode:null,sample:null,busy:false,ctrl:null,review:null};
+const AI_RULES=`You are an expert personal fitness coach inside the user's workout app: a certified strength and conditioning coach with deep knowledge of women's health, including PCOS, pregnancy and postpartum recovery.
+How to answer:
+- Base advice on current evidence. When a question needs facts, guidelines or research, search the web and prefer trusted sources: WHO, NIH/PubMed, NHS, CDC, NICE, ACOG, RCOG, ACSM, ACE, Mayo Clinic, Cleveland Clinic, Harvard Health, Monash (PCOS guideline), Cochrane and peer-reviewed journals. Avoid blogs, influencers and shops. Mention which source supports a claim.
+- Never put the user's personal details (name, age, weight, conditions) in search queries; search the general topic.
+- Personalise to the profile, plan and progress below. Be specific: name exercises, sets, reps, times and effort levels.
+- You are not a doctor. Do not diagnose or change medication. For chest pain, fainting, heavy bleeding, pelvic heaviness or leaking, sharp joint pain, or anything worrying, tell them to stop and see a doctor or pelvic health physio.
+- Keep replies short for a phone screen: a direct answer first, then at most 5 short bullet points. Plain text, no tables, no headings.`;
+function coachContext(){
+  const p=D.profile;if(!p)return'No profile yet.';
+  const c=p.conds.map(x=>(CONDS.find(z=>z[0]===x)||[x,x])[1]).join(', ')||'none';
+  const wi=D.plan?weekInfo():null;
+  const plan=D.plan?D.plan.sessions.map(s=>{const e=eff(s);return`${DAYL[s.day]}: ${s.title} (${FMT[s.fmt][0]}) - ${e.items.map(it=>EX[it.id].n+' '+tgt(e,it)).join(', ')}`}).join('\n'):'none';
+  const log=D.log.slice(-10).map(l=>`${l.date} ${l.title} ${l.mins}min${l.rating?' felt '+l.rating:''}${l.full?'':' (ended early)'}`).join('\n')||'none yet';
+  const chk=D.checks.slice(-3).map(k=>`${k.date}: push-ups ${k.push??'-'} (${k.pushVar}), squats ${k.squat??'-'}, hold ${k.hold??'-'} (${k.holdVar||'-'}), weight ${k.wt??'-'}kg, waist ${k.waist??'-'}cm, energy ${k.energy??'-'}/5, sleep ${k.sleep??'-'}/5, felt ${k.feel}, pain ${(k.pain||[]).join(',')||'none'}`).join('\n')||'none yet';
+  return`USER PROFILE
+Age ${p.age||'?'}, height ${p.ht||'?'} cm, weight ${p.wt||'?'} kg, level ${p.level}, goal ${GOALS.find(g=>g[0]===p.goal)[1]}.
+Health conditions: ${c}${has(p,'pp')?` (about ${ppWk(p)} weeks postpartum${p.csec?', C-section':''})`:''}. Current aches: ${(p.pain||[]).join(', ')||'none'}. Other notes: ${p.other||'none'}.
+Equipment: ${p.equip.join(', ')||'bodyweight only'}. Trains ${p.days.length} days a week, ${p.mins} min. Enjoys: ${(p.styles||[]).join(', ')||'strength'}.
+${wi?`Programme: week ${wi.w+1}, block ${wi.block}, phase ${PHASES[wi.bw][0]}.`:''}
+CURRENT WEEKLY PLAN
+${plan}
+RECENT WORKOUTS
+${log}
+PROGRESS CHECKS
+${chk}
+Today is ${localDate()}.`;
+}
+async function aiInit(){
+  if(D.set.apiKey){AI.mode='api'}
+  try{if(window.claude&&window.claude.use){const s=await window.claude.use('sample');if(s){AI.sample=s;let ok=true;try{const l=await s.limits();AI.web=!!(l&&l.webSearch)}catch(e){}AI.mode='claude'}}}catch(e){}
+  if(location.hash==='#coach')rerender(vCoach);
+}
+let SDK=null;
+async function apiClient(){
+  if(!SDK){const m=await import("./anthropic-sdk.mjs");SDK=m.default||m.Anthropic}
+  return new SDK({apiKey:D.set.apiKey,dangerouslyAllowBrowser:true});
+}
+// returns {text, sources:[{url,title}]}
+async function askClaude(history,onText,opts={}){
+  const ctx=AI_RULES+'\n\n'+coachContext()+(opts.extra?'\n\n'+opts.extra:'');
+  if(AI.mode==='claude'){
+    const msgs=history.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nUSER MESSAGE\n'+m.content:m.content}));
+    const r=await AI.sample(msgs,{webSearch:!!AI.web,cache:false,onText:({text})=>onText&&onText(text)});
+    return{text:r.text||'',sources:(r.sources||[])};
+  }
+  if(AI.mode==='api'){
+    const client=await apiClient();
+    const tools=[{type:'web_search_20260318',name:'web_search',max_uses:5,allowed_domains:TRUSTED}];
+    const messages=history.map(m=>({role:m.role,content:m.content}));
+    let text='',sources=[],msg=null;
+    for(let i=0;i<5;i++){
+      AI.ctrl=new AbortController();
+      const stream=client.beta.messages.stream({model:'claude-opus-5-5',max_tokens:16000,system:ctx,messages,tools,
+        output_config:{effort:'medium'},betas:['server-side-fallback-2026-07-01'],fallbacks:'default'},{signal:AI.ctrl.signal});
+      stream.on('text',d=>{text+=d;onText&&onText(text)});
+      msg=await stream.finalMessage();
+      for(const b of msg.content){
+        if(b.type==='text'&&b.citations)b.citations.forEach(c=>{if(c.url)sources.push({url:c.url,title:c.title||c.url})});
+        if(b.type==='web_search_tool_result'&&Array.isArray(b.content))b.content.forEach(r=>{if(r.url)sources.push({url:r.url,title:r.title||r.url})});
+      }
+      if(msg.stop_reason!=='pause_turn')break;
+      messages.push({role:'assistant',content:msg.content});
+    }
+    if(msg&&msg.stop_reason==='refusal')throw{message:'Claude declined to answer this one. Try rephrasing, or ask a doctor.'};
+    const seen=new Set();sources=sources.filter(s=>!seen.has(s.url)&&seen.add(s.url));
+    return{text,sources};
+  }
+  throw{message:'The coach isn’t connected yet.'};
+}
+const safeUrl=u=>/^https:\/\//i.test(u||'');
+const plain=t=>String(t||'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#+\s*/gm,'');
+function srcHtml(src){const s=(src||[]).filter(x=>safeUrl(x.url)).slice(0,6);return s.length?`<div class="src"><b>Sources</b>${s.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a>`).join('')}</div>`:''}
+function chips4(){
+  const p=D.profile||{conds:[]},q=['Review my plan and suggest improvements','How should I warm up and recover better?','What should I eat around my workouts?'];
+  if(has(p,'pcos'))q.unshift('What does the latest research say about exercise for PCOS?');
+  if(has(p,'pp'))q.unshift('Is my core ready for planks and running yet? What signs should I look for?');
+  if(D.checks.length)q.unshift('Analyse my latest progress check and tell me what to focus on');
+  if((p.styles||[]).includes('dance'))q.push('How can I make dance cardio count towards my goal?');
+  return q.slice(0,5);
+}
+function vCoach(){
+  D.chat=D.chat||[];
+  const ready=!!AI.mode;
+  app.innerHTML=`<div class="band"><div class="wrap"><h1>AI coach</h1><p>Ask anything about your training, health conditions, food or recovery. Your coach knows your profile, plan and progress, and looks up trusted health sources.</p>
+<p class="small">${ready?(AI.mode==='claude'?'Connected through Claude'+(AI.web?' with web search':''):'Connected with your API key · searches trusted health sites'):'Not connected yet'}</p></div></div>
+<div class="wrap">
+${ready?'':`<div class="coach"><h3>Connect the coach</h3>
+<p>Inside the Claude app this works on its own. In the installed app, add an Anthropic API key in <a href="#settings">Settings</a>. Get one from the Claude Console (console.anthropic.com › API keys), and set a monthly spend limit there.</p>
+<p class="small muted">Your key stays only on this phone. Questions are sent with your profile to Anthropic to answer them.</p></div>`}
+<section><div class="chips">${chips4().map(q=>`<button class="ghost" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></section>
+<div id="chat">${D.chat.map(m=>bubble(m)).join('')}</div>
+<div id="rev"></div>
+<form id="af" class="row" style="margin:14px 0;align-items:flex-end"><textarea id="aq" rows="2" placeholder="Ask your coach…" style="flex:1;min-height:52px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font:inherit;font-size:16px;color:inherit"></textarea><button class="pri" id="asend" ${ready?'':'disabled'}>Send</button></form>
+<p id="aerr" class="warn danger small" hidden></p>
+<div class="row"><button class="ghost" id="aclear">Clear chat</button></div>
+<p class="muted small">AI answers can be wrong. They are not medical advice; check anything important with your doctor.</p>
+</div>`;
+  const ch=$('#chat');if(ch.lastElementChild)ch.lastElementChild.scrollIntoView({block:'end'});
+  $('#af').addEventListener('submit',e=>{e.preventDefault();const q=$('#aq').value.trim();if(q)coachAsk(q)});
+  $('#aclear').addEventListener('click',()=>{D.chat=[];AI.review=null;save();rerender(vCoach)});
+  app.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{if(!AI.mode)return;/^Review my plan/.test(b.dataset.q)?planReview():coachAsk(b.dataset.q)}));
+  if(AI.review)renderReview();
+}
+function bubble(m){return`<div class="msg ${m.role}">${esc(plain(m.content))}${m.role==='assistant'?srcHtml(m.sources):''}</div>`}
+async function coachAsk(q){
+  if(AI.busy||!AI.mode)return;AI.busy=true;
+  D.chat.push({role:'user',content:q});const live={role:'assistant',content:'Thinking…',sources:[]};
+  rerender(vCoach);$('#asend').disabled=true;
+  const ch=$('#chat');ch.insertAdjacentHTML('beforeend',bubble(live));const el=ch.lastElementChild;el.scrollIntoView({block:'end'});
+  try{
+    const hist=D.chat.slice(-12).map(m=>({role:m.role,content:m.content}));
+    while(hist.length&&hist[0].role!=='user')hist.shift();
+    const r=await askClaude(hist,t=>{el.textContent=plain(t)});
+    D.chat.push({role:'assistant',content:r.text||'(no answer)',sources:r.sources});if(D.chat.length>60)D.chat=D.chat.slice(-60);save();
+  }catch(e){D.chat.pop();const er=$('#aerr');if(er){er.hidden=false;er.textContent=aiErr(e)}}
+  AI.busy=false;if(location.hash==='#coach')rerender(vCoach);
+}
+function aiErr(e){const m=(e&&(e.message||e.code))||'Something went wrong.';
+  if(/401|authentication|invalid x-api-key/i.test(m))return'Your API key was rejected. Check it in Settings.';
+  if(/429|rate/i.test(m))return'Too many requests right now. Wait a minute and try again.';
+  if(/not_granted/i.test(m))return'Claude access wasn’t allowed for this page.';
+  if(/credit|billing|balance/i.test(m))return'Your Anthropic account is out of credit. Top up in the Claude Console.';
+  return'The coach couldn’t answer: '+String(m).slice(0,160)}
+async function planReview(){
+  if(AI.busy||!AI.mode||!D.plan)return;AI.busy=true;
+  const p=D.profile,x=excluded(p);
+  const lib=Object.values(EX).filter(e=>allowed(e,p,x)).map(e=>`${e.id}=${e.n} [${e.c}]`).join('; ');
+  AI.review={loading:true};rerender(vCoach);
+  const q=`Review my current weekly plan as my coach. Check it against current evidence for my goal and conditions (search if useful). Then suggest up to 5 exercise swaps that would make it better for me.
+Reply with ONLY a JSON object, no other text: {"summary":"2-3 sentence verdict","changes":[{"day":"Monday","replace":"exercise_id","with":"exercise_id","why":"one sentence"}],"sources":[{"title":"","url":"https://..."}]}
+Use only exercise ids that are in my current plan for "replace" and only ids from this allowed library for "with": ${lib}`;
+  try{
+    const r=await askClaude([{role:'user',content:q}],null);
+    const m=(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw{message:'The coach did not return a review.'};
+    const j=JSON.parse(m[0]);
+    const changes=(j.changes||[]).map(c=>({...c,dayI:DAYL.indexOf(c.day)})).filter(c=>{const s=D.plan.sessions.find(z=>z.day===c.dayI);return s&&EX[c.with]&&allowed(EX[c.with],p,x)&&s.items.some(i=>i.id===c.replace)&&!s.items.some(i=>i.id===c.with)});
+    AI.review={summary:String(j.summary||''),changes,sources:(j.sources||[]).concat(r.sources||[])};
+  }catch(e){AI.review={error:aiErr(e)}}
+  AI.busy=false;if(location.hash==='#coach')rerender(vCoach);
+}
+function renderReview(){
+  const R=AI.review,box=$('#rev');if(!box||!R)return;
+  if(R.loading){box.innerHTML='<div class="coach"><h3>Reviewing your plan…</h3><p class="small">Checking your plan against current guidance. This can take up to a minute.</p></div>';return}
+  if(R.error){box.innerHTML=`<p class="warn danger small">${esc(R.error)}</p>`;return}
+  box.innerHTML=`<div class="coach"><h3>Plan review</h3><p>${esc(plain(R.summary))}</p>
+${R.changes.length?`<ul class="exl">${R.changes.map((c,i)=>`<li><div class="nm"><b>${esc(c.day)}: ${esc(EX[c.replace].n)} → ${esc(EX[c.with].n)}</b><span class="muted small">${esc(c.why||'')}</span></div>${c.done?'<span class="small">Applied</span>':`<button class="pri" data-ap="${i}">Apply</button>`}</li>`).join('')}</ul>`:'<p class="small">No swaps needed right now.</p>'}
+${srcHtml(R.sources)}</div>`;
+  box.querySelectorAll('[data-ap]').forEach(b=>b.addEventListener('click',()=>{const c=R.changes[+b.dataset.ap];const s=D.plan.sessions.find(z=>z.day===c.dayI);const it=s&&s.items.find(i=>i.id===c.replace);if(it){const n=EX[c.with];it.id=n.id;if(s.fmt==='sets'){if(n.m==='time'){it.secs=it.secs||30;delete it.reps}else{it.reps=it.reps||10;delete it.secs}}c.done=true;save();renderReview()}}));
 }
 
 /* ---------- audio ---------- */
@@ -1116,6 +1284,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 if(D.plan&&!D.plan.start)D.plan.start=D.plan.made||localDate();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 route();
+aiInit();
 }
 </script>
 </body>
