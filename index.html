@@ -660,9 +660,10 @@ ${chips('cond',CONDS.map(c=>[c[0],c[1]]),p.conds)}
 </section>
 <p id="ferr" class="warn danger" hidden></p>
 <button class="pri" style="width:100%;min-height:56px;font-size:18px">${D.plan?'Rebuild my plan':'Build my plan'}</button>
-${aiReady()?'':'<p class="muted small">Your AI coach isn’t set up, so the built-in planner will make this plan. Add your free key in Settings to have the coach design it.</p>'}
+${aiReady()&&!shareOK()?shareBox():''}${aiReady()?'':'<p class="muted small">Your AI coach isn’t set up, so the built-in planner will make this plan. Add your free key in Settings to have the coach design it.</p>'}
 ${D.plan?'<p class="muted small">Rebuilding starts a new 4-week block and resets the coach’s adjustments.</p>':''}
 </form></div>`;
+  bindShare();
   const ppIn=document.querySelector('input[name=cond][value=pp]');
   ppIn.addEventListener('change',()=>{$('#ppbox').hidden=!ppIn.checked});
   $('#f').addEventListener('submit',e=>{
@@ -676,7 +677,7 @@ ${D.plan?'<p class="muted small">Rebuilding starts a new 4-week block and resets
     if(!np.days.length){er.hidden=false;er.textContent='Pick at least one training day.';er.scrollIntoView({block:'center'});return}
     if(np.conds.includes('pp')&&np.ppWeeks===''){er.hidden=false;er.textContent='Enter how many weeks it has been since you gave birth.';er.scrollIntoView({block:'center'});return}
     D.profile=np;D.formDraft=null;D.formNote=null;D.intake=null;D.intakeProfile=null;
-    if(aiReady()){save();location.hash='#plan';aiPlan('new')}
+    if(aiReady()&&shareOK()){save();location.hash='#plan';aiPlan('new')}
     else{D.plan=buildPlan(np,Date.now()%100000);D.plan.ai=null;D.adj={};save();location.hash='#plan';route()}
   });
 }
@@ -935,7 +936,7 @@ ${scale('sleep','Sleep quality')}
       energy:+val('energy')||null,sleep:+val('sleep')||null,feel:val('feel')||'right',pain:[...document.querySelectorAll('input[name=pain]:checked')].map(i=>i.value),
       styles:[...document.querySelectorAll('input[name=cstyles]:checked')].map(i=>i.value)};
     const msgs=applyCheck(c);D.coachMsg=msgs;save();location.hash='#plan';
-    if(aiReady()){D.plan.ai=D.plan.ai||null;aiPlan('check',msgs)}
+    if(aiReady()&&shareOK()){D.plan.ai=D.plan.ai||null;aiPlan('check',msgs)}
   });
 }
 function applyCheck(c){
@@ -1170,7 +1171,7 @@ async function findSources(q){
 // returns {text, sources}
 async function askAI(history,onText,opts={}){
   if(AI.mode==='claude'){
-    const ctx=(opts.rules||AI_RULES)+'\nSearch trusted health sites (WHO, NIH, NHS, ACOG, ACSM, Mayo Clinic, peer-reviewed journals) when facts are needed; never put personal details in searches.\n\n'+coachContext(false);
+    const ctx=(opts.rules||AI_RULES)+'\nSearch trusted health sites (WHO, NIH, NHS, ACOG, ACSM, Mayo Clinic, peer-reviewed journals) when facts are needed; never put personal details in searches.\n\n'+(opts.noContext||!shareOK()?'':coachContext(false));
     const msgs=history.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nUSER MESSAGE\n'+m.content:m.content}));
     const r=await AI.sample(msgs,{webSearch:!!AI.web&&!opts.noSearch,cache:false,onText:({text})=>onText&&onText(text)});
     return{text:r.text||'',sources:r.sources||[]};
@@ -1179,7 +1180,7 @@ async function askAI(history,onText,opts={}){
     const orKey=(D.set.orKey||'').trim(),cbKey=(D.set.cbKey||'').trim();if(!orKey&&!cbKey)throw{code:'nokey'};
     const f=opts.fetch||fetch,last=history[history.length-1].content,max=opts.max||700;
     const sources=opts.noSearch?[]:await findSources(opts.searchQ||last).catch(()=>[]);
-    const sys=(opts.rules||AI_RULES)+'\n\n'+coachContext(false)+(sources.length?'\n\nSOURCES:\n'+sources.map((s,i)=>`[${i+1}] ${s.title}: ${s.text}`).join('\n'):'')+(opts.extra?'\n\n'+opts.extra:'');
+    const sys=(opts.rules||AI_RULES)+'\n\n'+(opts.noContext||!shareOK()?'':coachContext(false))+(sources.length?'\n\nSOURCES:\n'+sources.map((s,i)=>`[${i+1}] ${s.title}: ${s.text}`).join('\n'):'')+(opts.extra?'\n\n'+opts.extra:'');
     const msgs=[{role:'system',content:sys}].concat(history.slice(-(opts.hist||8)).map(m=>({role:m.role,content:m.content})));
     const tries=[];let firstErr=null,daily=null;
     if(orKey&&!opts.only||opts.only==='or'){
@@ -1203,7 +1204,7 @@ async function askAI(history,onText,opts={}){
     const srcP=opts.noSearch?Promise.resolve([]):findSources(opts.searchQ||last).catch(()=>[]);
     const eng=await loadModel();
     const sources=await srcP;
-    const sys=(opts.rules||AI_RULES)+'\n\n'+coachContext(true)+(sources.length?'\n\nSOURCES:\n'+sources.map((s,i)=>`[${i+1}] ${s.title}: ${s.text}`).join('\n'):'')+(opts.extra?'\n\n'+opts.extra:'');
+    const sys=(opts.rules||AI_RULES)+'\n\n'+(opts.noContext||!shareOK()?'':coachContext(true))+(sources.length?'\n\nSOURCES:\n'+sources.map((s,i)=>`[${i+1}] ${s.title}: ${s.text}`).join('\n'):'')+(opts.extra?'\n\n'+opts.extra:'');
     const msgs=[{role:'system',content:sys}].concat(history.slice(-(opts.hist||4)).map(m=>({role:m.role,content:m.content})));
     const req={messages:msgs,stream:true,temperature:0.4,max_tokens:opts.max||450};
     if(/Qwen3/.test(modelId()))req.extra_body={enable_thinking:false};
@@ -1219,6 +1220,8 @@ const safeUrl=u=>/^https:\/\//i.test(u||'');
 const plain=t=>String(t||'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#+\s*/gm,'');
 function srcHtml(src){const s=(src||[]).filter(x=>safeUrl(x.url)).slice(0,6);return s.length?`<div class="src"><b>Sources</b>${s.map((x,i)=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">[${i+1}] ${esc(x.title||x.url)}</a>`).join('')}</div>`:''}
 /* ---------- AI planner: intake chat, plan design, revisions, plan chat ---------- */
+const shareOK=()=>AI.mode==='local'||!!D.set.share;
+const shareBox=()=>AI.mode==='local'?'':`<label class="row" style="gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" class="sharechk" ${D.set.share?'checked':''} style="flex:none;margin-top:2px"><span class="small"><b>Share my details with the online coach.</b> Your profile (age, height, weight, health conditions, goals, schedule), plan, recent workouts and progress checks go to OpenRouter and the model’s host, only when you tap Send, Build, Update or save a progress check. Off: the coach sees only what you type, and the built-in planner makes your plan.</span></label>`;
 const aiReady=()=>AI.mode==='claude'||AI.mode==='local'||(AI.mode==='api'&&hasKey());
 const ids=a=>a.map(x=>x[0]).join(', ');
 const CHAT_RULES=AI_RULES+`
@@ -1396,6 +1399,7 @@ async function aiPlan(why,detail){
     chat:`Change my plan: ${det}. Keep what works and change only what this needs. If it changes my training days or session length, also add "days":[...] and "mins":N. Add "messages": ["1-2 short lines on what you changed"].`}[why];
   try{
     if(!aiReady())throw{code:'nokey'};
+    if(!shareOK())throw{code:'noshare'};
     const r=await askAI([{role:'user',content:req+'\nReply with the JSON only.'}],t=>{AI.planning.chars=t.length;const el=$('#plstat');if(el)el.textContent='Writing your sessions'+'.'.repeat(1+Math.floor(t.length/200)%4)},{rules:planRules(p),searchQ:searchFor(p),max:3000,hist:1});
     const j=parseJSON(r.text);
     if(why==='chat'){const np=normProfile(Object.assign({},p,{days:j.days||p.days,mins:j.mins||p.mins,ppWeeks:has(p,'pp')?ppWk(p):null}),p);if(np){np.ppDate=p.ppDate;np.ppWeeks=p.ppWeeks;Object.assign(p,{days:np.days,mins:np.mins})}}
@@ -1428,9 +1432,12 @@ function keySteps(){return`<ol class="small">
 <li>Paste it below and tap <b>Save key</b>.</li></ol>
 <p class="muted small">Free use: up to 50 AI requests a day and 20 a minute. The daily count resets at 5:30 AM India time. Never add credits and it stays free.</p>`}
 function keyForm(){return`<div class="field"><label for="orkey">OpenRouter key</label><input id="orkey" type="password" autocomplete="off" placeholder="sk-or-..." value="${esc(D.set.orKey||'')}"></div>
+${shareBox()}
 <div class="row"><button class="pri" id="orsave" type="button">Save key</button><button class="ghost" id="ortest" type="button">Test</button>${hasKey()?'<button class="ghost" id="ordel" type="button">Remove key</button>':''}</div><p id="oro" class="small muted"></p>
-<p class="muted small">Keys are saved only on this phone. Your messages, profile and plan are sent to OpenRouter and the model's host to get an answer, and free hosts may keep the text. Don't type anything you wouldn't want stored.</p>`}
+<p class="muted small">The key is saved only on this phone. Test sends only the word “OK”, nothing about you. Whatever goes to OpenRouter may be kept by free model hosts, so don't type anything you wouldn't want stored.</p>`}
+function bindShare(){app.querySelectorAll('.sharechk').forEach(c=>c.addEventListener('change',()=>{D.set.share=c.checked;save();app.querySelectorAll('.sharechk').forEach(o=>o.checked=c.checked)}))}
 function bindKeyForm(after){
+  bindShare();
   const b=$('#orsave');if(!b)return;
   const grab=()=>{D.set.orKey=$('#orkey').value.trim();save()};
   b.addEventListener('click',()=>{grab();$('#oro').textContent=hasKey()?'Saved.':'Removed.';after&&after()});
@@ -1438,7 +1445,7 @@ function bindKeyForm(after){
   $('#ortest').addEventListener('click',async()=>{const o=$('#oro');grab();o.textContent='Testing…';
     const m0=AI.mode;AI.mode='api';const out=[];
     for(const [k,name,only] of [['orKey','OpenRouter','or'],['cbKey','Cerebras','cb']]){if(!(D.set[k]||'').trim())continue;
-      try{const r=await askAI([{role:'user',content:'Reply with the single word OK.'}],null,{noSearch:true,max:20,only});out.push(name+': working ('+r.model.replace(/:free$/,'')+').')}catch(e){out.push(name+': '+aiErr(e))}
+      try{const r=await askAI([{role:'user',content:'Reply with the single word OK.'}],null,{noSearch:true,noContext:true,rules:'Connection test. Reply with the single word OK.',max:20,only});out.push(name+': working ('+r.model.replace(/:free$/,'')+').')}catch(e){out.push(name+': '+aiErr(e))}
       o.textContent=out.join(' ')+(out.length<2&&D.set.cbKey&&D.set.orKey?' Testing the next one…':'')}
     if(!out.length)o.textContent='Paste a key first.';AI.mode=m0});
 }
@@ -1450,6 +1457,7 @@ function keyCard(title,why){
 function planChat(){
   D.chat=D.chat||[];const ready=aiReady();
   return`<section id="ask"><h2>Ask your coach</h2><p class="muted small">Questions about your plan, health conditions, food or recovery, or ask for changes like “make Fridays dance” or “I hurt my knee”.</p>
+${ready&&!shareOK()?shareBox():''}
 <div class="chips">${chips4().map(q=>`<button class="ghost" data-q="${esc(q)}" ${ready?'':'disabled'}>${esc(q)}</button>`).join('')}</div>
 <div id="chat">${D.chat.map((m,i)=>bubble(m,i)).join('')}</div>
 <form id="af" class="row" style="margin:14px 0;align-items:flex-end"><textarea id="aq" rows="2" placeholder="${ready?'Ask your coach…':'Add your free key above to chat'}" style="flex:1;min-height:52px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font:inherit;font-size:16px;color:inherit"></textarea><button class="pri" id="asend" ${ready?'':'disabled'}>Send</button></form>
@@ -1481,6 +1489,7 @@ async function coachAsk(q){
   AI.busy=false;if($('#af'))rerender(vPlan);
 }
 function aiErr(e){const m=(e&&(e.message||e.code))||String(e)||'Something went wrong.',st=e&&e.status;
+  if(e&&e.code==='noshare')return'Your coach can only design your plan if you let it see your details. Tick “Share my details with the online coach” in Settings › AI coach.';
   if(e&&e.code==='nokey')return'Add your free OpenRouter key first (Settings › AI coach).';
   if(e&&e.cb)return'Cerebras didn’t accept that key. Copy it again from cloud.cerebras.ai › API Keys.';
   if(e&&e.cbnet)return'Your browser couldn’t reach Cerebras, so it can’t be used as a backup on this phone. OpenRouter still works.';
@@ -1508,7 +1517,7 @@ function vIntake(){
 ${keyCard('Turn on your AI coach','Your coach needs an AI model to chat and design your plan.')}
 ${p0?`<details><summary class="small"><b>Your current profile</b></summary>${profileList(p0)}</details>`:''}
 <div id="chat">${D.intake.map(m=>bubble(m)).join('')}</div>
-${done?`<div class="coach"><h3>Here’s what I’ve got</h3>${profileList(done)}<div class="row"><button class="pri" id="ibuild" style="min-height:52px">${p0?'Update my plan':'Build my plan'}</button><a class="ghost" href="#form" id="ifix" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);text-decoration:none;font-weight:600">Fix details</a></div><p class="muted small">Or keep chatting to change anything.</p></div>`:''}
+${done?`<div class="coach"><h3>Here’s what I’ve got</h3>${profileList(done)}${shareOK()?'':shareBox()}<div class="row"><button class="pri" id="ibuild" style="min-height:52px">${p0?'Update my plan':'Build my plan'}</button><a class="ghost" href="#form" id="ifix" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);text-decoration:none;font-weight:600">Fix details</a></div><p class="muted small">Or keep chatting to change anything.</p></div>`:''}
 ${AI.extracting?'<div class="coach"><p class="small"><b>Putting your profile together…</b></p></div>':''}
 ${!done&&!AI.extracting&&D.intake.filter(m=>m.role==='user').length>=2&&aiReady()?'<div class="row" style="margin-top:10px"><button class="pri" id="ifinish" type="button">I’ve told you enough, build my plan</button></div>':''}
 <form id="if" class="row" style="margin:14px 0;align-items:flex-end"><textarea id="iq" rows="2" placeholder="Type your answer…" style="flex:1;min-height:52px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font:inherit;font-size:16px;color:inherit"></textarea><button class="pri" id="isend" ${aiReady()?'':'disabled'}>Send</button></form>
@@ -1532,7 +1541,7 @@ async function intakeAsk(q){
   try{
     const hist=D.intake.slice(1).map(m=>({role:m.role,content:m.content}));
     hist[0]={role:'user',content:'(Coach opened with: "'+D.intake[0].content+'")\n'+hist[0].content};
-    const r=await askAI(hist,t=>{el.textContent=(flag?SAFETY+'\n\n':'')+plain(splitProfile(t).text)},{rules:intakeRules()+(D.profile?'\n\nTheir CURRENT profile is below: keep anything they don\'t change.':''),noSearch:true,max:900,hist:24});
+    const r=await askAI(hist,t=>{el.textContent=(flag?SAFETY+'\n\n':'')+plain(splitProfile(t).text)},{rules:intakeRules()+(D.profile&&shareOK()?'\n\nTheir CURRENT profile is below: keep anything they don\'t change.':''),noSearch:true,max:900,hist:24});
     const sp=splitProfile(r.text||'');
     const np=sp.json?normProfile(sp.json,D.profile,true):null;
     if(np&&!np.partial)D.intakeProfile=np;

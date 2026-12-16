@@ -52,7 +52,9 @@ iOS pauses web apps while the phone is locked. The timer uses real clock time, s
 - Free limits: 50 questions a day and 20 a minute on free models. The daily count resets at midnight UTC. Don't add credits and it stays free.
 - If a free model is busy, the app retries automatically through several free open models (Gemma, Nemotron, plus any new free open models OpenRouter lists, then OpenRouter's free router).
 - If you see a privacy error, open [openrouter.ai/settings/privacy](https://openrouter.ai/settings/privacy) and allow free model endpoints.
-- The key is stored only on your phone and is never in this repository. Your question, profile and plan go to OpenRouter and the model host to get an answer; free hosts may keep that text.
+- The key is stored only on your phone and is never in this repository. **Test** sends only the word "OK".
+- **Privacy switch:** "Share my details with the online coach" is off until you turn it on. Off: the coach sees only what you type, and the built-in planner makes and adjusts your plan. On: your profile, plan, recent workouts and progress checks go to OpenRouter and the model host, only when you tap Send, Build, Update or save a progress check. Nothing is sent when the app opens. Free hosts may keep what they receive.
+- Source lookups send only the key words of your question to NIH MedlinePlus and Europe PMC, never your profile.
 - **On this phone (experimental)**: Settings › AI coach can switch to an on-device model (Llama 3.2 1B or Qwen3 1.7B, needs iOS 26). It can crash on phones with less memory.
 - In the Claude preview the coach runs on Claude instead.
 
