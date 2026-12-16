@@ -765,7 +765,7 @@ ${!ns.custom?`<p class="small">${esc(effort(ns))}</p>`:''}
 </div></div>
 <div class="wrap">
 ${AI.planning?`<div class="coach"><h3>Your coach is updating your plan…</h3><p id="plstat" class="small">Looking up trusted sources…</p></div>`:''}
-${AI.planErr?`<p class="warn danger small">${esc(AI.planErr)}</p>`:''}
+${AI.planErr?`<p class="warn danger small">${esc(AI.planErr)}</p>${AI.planRaw?`<details class="small muted"><summary>What the coach sent</summary><pre style="white-space:pre-wrap;max-height:240px;overflow:auto">${esc(AI.planRaw)}</pre></details>`:''}`:''}
 ${keyCard('Turn on your AI coach','Your plan was made by the built-in planner. Add a free key and your coach will design it around you, explain it, and adjust it as you progress.')}
 ${D.coachMsg?`<div class="coach"><h3>Coach update</h3><ul>${D.coachMsg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><div class="row"><button class="ghost" id="cmok">Got it</button>${aiReady()?'<button class="ghost" id="cmai" type="button">Ask the coach about this</button>':''}</div></div>`:''}
 ${checkDue()?`<div class="coach"><h3>Progress check due</h3><p>It\u2019s been two weeks. A 5-minute check lets me adjust your plan: a short fitness test and a few questions.</p><a class="pri" href="#check" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;text-decoration:none;font-weight:600">Start progress check</a></div>`:''}
@@ -1185,7 +1185,7 @@ async function askAI(history,onText,opts={}){
     const tries=[];let firstErr=null,daily=null;
     if(orKey&&!opts.only||opts.only==='or'){
       const want=orModel();
-      const list=want==='openrouter/free'?['openrouter/free']:[...new Set([want,...OR_BACKUPS,...(await liveFree(f)),'openrouter/free'])].slice(0,7);
+      const list=want==='openrouter/free'?['openrouter/free']:[...new Set([want,...OR_BACKUPS,...(await liveFree(f)),'openrouter/free'])].filter(m=>m==='openrouter/free'||!(opts.avoid||[]).includes(m)).slice(0,7);
       for(const m of list){
         try{const text=await chatOnce(f,OR_URL,orKey,m,msgs,max,onText,{'X-Title':'Workout Tracker App'});return{text,sources,model:m}}
         catch(e){tries.push(m);firstErr=firstErr||e;if(e.daily){daily=e;break}if(!e.next)throw e;onText&&onText('Model busy, trying another free model…');await sleepMs(e.net?300:700)}
@@ -1327,12 +1327,15 @@ Rules:
 - kind is one of: ${Object.keys(KNAME).join(', ')}.
 - Use ONLY these exercise ids, already filtered for their equipment and health ((t) = timed):
 ${lib}
+- Write "day" as a number and "id" exactly as listed (lowercase ids, not exercise names). "fmt" and "kind" must be one of the words above.
 - 4 to 8 exercises per session. Big compound moves first, core last. Vary exercises across the week.
 - Blend the styles they enjoy. Include strength on 2 or more non-consecutive days when their goal or health benefits (fat loss, muscle, strength, PCOS, bone health), unless in a postpartum rebuild phase.
 Health rules:
-${healthRules(p)}`;
+${healthRules(p)}${D.plan?`
+Their current sessions in the same id format (the PLAN below shows names, but always answer with ids):
+${planIds()}`:''}`;
 }
-const cInt=(v,a,b,d)=>{v=Math.round(+v);return Number.isFinite(v)?clamp(v,a,b):d};
+const cInt=(v,a,b,d)=>{v=Math.round(typeof v==='number'?v:parseFloat(v));return Number.isFinite(v)?clamp(v,a,b):d};
 function rawSecs(S){
   let t=(D.set.prep||10)+30*((S.warm||[]).length+(S.cool||[]).length);
   const it=S.items,iT=i=>i.secs||i.reps*3.5;
@@ -1342,14 +1345,47 @@ function rawSecs(S){
   else t+=S.rounds*(it.length*(S.work+S.rest)-S.rest)+(S.rounds-1)*S.roundRest;
   return t;
 }
+const FMT_SYN=[['tabata',/tabata/],['boxing',/box|kick/],['dance',/dance|zumba|aerobic/],['yoga',/yoga/],['pilates',/pilates/],['flow',/flow|mobil|stretch|posture/],['low',/low|gentle|impact|walk|steady/],['circuit',/circuit|interval|hiit|station|metcon|cardio|amrap|emom|timed/],['sets',/set|strength|weight|lift|resist|straight|super|rep/]];
+function toFmt(v,r,fmts){
+  let t=lc(v),f=fmts.includes(t)?t:null;
+  if(!f&&t)for(const [k,rx] of FMT_SYN)if(rx.test(t)){f=k;break}
+  if(!f)f=r&&r.sets!=null?'sets':r&&r.work!=null?'circuit':null;
+  if(!f)return null;
+  return fmts.includes(f)?f:fmts.includes('low')&&['sets','circuit','tabata'].includes(f)?'low':null;
+}
+const KIND_SYN=[['rebuild',/rebuild|pelvic|rehab|recover/],['yoga',/yoga/],['pilates',/pilates/],['dance',/dance|zumba/],['boxing',/box/],['mob',/mob|stretch|posture/],['lower',/lower|leg|glute/],['upper',/upper|push|pull|arm|chest/],['cond',/cond|cardio|hiit|metcon/],['full',/full|total/]];
+function toKind(v){const t=lc(v);if(KNAME[t])return t;for(const [k,rx] of KIND_SYN)if(rx.test(t))return k;return null}
+function toDay(v){if(typeof v==='number')return Number.isInteger(v)&&v>=0&&v<=6?v:null;const t=lc(v).replace(/^day\s*/,'');const d=toDays(t);return d.length===1?d[0]:null}
+const slug=v=>lc(v).replace(/\(t\)/g,'').replace(/[^a-z0-9]+/g,'');
+// Accept an exercise as its id, its name, a slug ("goblet_squat") or a near match, but only from the safe set.
+function toEx(v,ok){
+  if(v&&typeof v==='object')v=v.id??v.name??v.exercise??v.move;
+  if(v==null)return null;
+  const t=lc(v).replace(/\s*\(t\)$/,'');if(ok.has(t))return t;
+  const s=slug(t);if(!s)return null;
+  let best=null,bl=0;
+  for(const id of ok){const n=slug(EX[id].n);if(n===s||id===s)return id;
+    if(n.length>=4&&(s.includes(n)||n.includes(s))&&n.length>bl){best=id;bl=n.length}}
+  if(best)return best;
+  // Last try: a clear winner on shared words ("Salsa steps" -> "Salsa basic"). Ties are dropped.
+  const STOP=/^(with|and|the|side|step|steps|hold|dumbbell|dumbbells|bodyweight|standing|basic|easy|move|moves|arms?|legs?)$/;
+  const w=t.split(/[^a-z]+/).filter(x=>x.length>=4&&!STOP.test(x));if(!w.length)return null;
+  let top=0,tie=false;
+  for(const id of ok){const nw=lc(EX[id].n).split(/[^a-z]+/);const sc=w.filter(x=>nw.includes(x)).length;if(sc>top){top=sc;best=id;tie=false}else if(sc&&sc===top)tie=true}
+  return top&&!tie?best:null;
+}
+const num1=v=>v==null?v:typeof v==='number'?v:parseFloat(String(v));
 function kindFor(fmt,p){return{sets:'full',circuit:'full',tabata:'cond',low:isRebuild(p)?'rebuild':'cond',flow:'mob'}[fmt]||fmt}
 function aiSession(r,p,ok,fmts){
   if(!r||typeof r!=='object')return null;
-  const day=+r.day;if(!p.days.includes(day))return null;
-  const fmt=fmts.includes(r.fmt)?r.fmt:null;if(!fmt)return null;
+  const day=toDay(r.day);if(day==null||!p.days.includes(day))return null;
+  const fmt=toFmt(r.fmt??r.format,r,fmts);if(!fmt)return null;
   const capped=isCapped(p),seen=new Set();
-  let items=(Array.isArray(r.items)?r.items:[]).filter(i=>i&&ok.has(i.id)&&!seen.has(i.id)&&seen.add(i.id)).slice(0,8);
-  const kind=KNAME[r.kind]&&!(isRebuild(p)&&!['rebuild','mob','yoga','pilates'].includes(r.kind))?r.kind:kindFor(fmt,p);
+  const raw=Array.isArray(r.items)?r.items:Array.isArray(r.exercises)?r.exercises:[];
+  let items=raw.map(i=>{const id=toEx(i,ok);if(!id||seen.has(id))return null;seen.add(id);const o=i&&typeof i==='object'?i:{};
+    return{id,reps:num1(o.reps??o.rep),secs:num1(o.secs??o.seconds??o.time??o.duration)}}).filter(Boolean).slice(0,8);
+  const k0=toKind(r.kind);
+  const kind=k0&&!(isRebuild(p)&&!['rebuild','mob','yoga','pilates'].includes(k0))?k0:kindFor(fmt,p);
   const S=Object.assign({day,kind,fmt,title:String(r.title||KNAME[kind]).slice(0,40),focus:String(r.focus||'').slice(0,160),ai:true},warmCool(p));
   if(fmt==='sets'){
     S.sets=cInt(r.sets,2,5,3);S.rest=cInt(r.rest,capped?90:30,180,capped?90:60);
@@ -1377,16 +1413,44 @@ function aiSession(r,p,ok,fmts){
 }
 // Turn model JSON into a plan the tracker can run. Anything unsafe or unknown is dropped; missing days come from the built-in planner.
 function sanitizePlan(j,p){
-  if(!j||!Array.isArray(j.sessions))throw{plan:1,message:'no plan'};
-  const ok=okSet(p),fmts=okFmts(p),by={};
-  j.sessions.forEach(r=>{const S=aiSession(r,p,ok,fmts);if(S&&!by[S.day])by[S.day]=S});
-  const got=Object.keys(by).length;if(!got)throw{plan:1,message:'unsafe'};
+  if(Array.isArray(j))j={sessions:j};
+  const list=j&&[j.sessions,j.plan&&j.plan.sessions,j.week,j.workouts,j.plan,j.schedule].find(Array.isArray);
+  if(!list)throw{plan:1,message:'there were no sessions in it'};
+  const ok=okSet(p),fmts=okFmts(p),by={},left=[];
+  list.forEach(r=>{if(!r||typeof r!=='object')return;const S=aiSession(r,p,ok,fmts);if(S&&!by[S.day])by[S.day]=S;else if(!S)left.push(r)});
+  // Sessions with a missing or odd day go to training days that are still free, in order.
+  left.forEach(r=>{const d=p.days.find(x=>!by[x]);if(d==null)return;const S=aiSession(Object.assign({},r,{day:d}),p,ok,fmts);if(S)by[d]=S});
+  const got=Object.keys(by).length;if(!got)throw{plan:1,message:'none of its sessions used your training days, the allowed formats and at least 3 exercises from your safe list'};
   const days=p.days.slice().sort((a,b)=>a-b),kinds=splitFor(days.length,p,isCapped(p)),seed=Date.now()%100000;
   const sessions=days.map((d,i)=>by[d]||buildSession(d,kinds[i],p,seed));
   const notes=(Array.isArray(j.notes)?j.notes:[]).map(x=>String(x).slice(0,300)).filter(Boolean).slice(0,6);
   return{sessions,filled:days.length-got,summary:String(j.summary||'').slice(0,600),notes,messages:(Array.isArray(j.messages)?j.messages:[]).map(x=>String(x).slice(0,300)).slice(0,5)};
 }
-function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw{plan:1,message:'no plan'};return JSON.parse(t.slice(a,b+1))}
+// Scan JSON text and return the brackets still open (outside strings).
+function openStack(s){const st=[];let q=false,e=false;for(const c of s){if(q){if(e)e=false;else if(c==='\\')e=true;else if(c==='"')q=false;continue}
+  if(c==='"')q=true;else if(c==='{')st.push('}');else if(c==='[')st.push(']');else if((c==='}'||c===']')&&st.length)st.pop()}return{st,q}}
+// A reply cut off mid-way: drop the unfinished part and close the brackets.
+function repairJSON(s){
+  const cuts=[];let q=false,e=false;
+  for(let i=0;i<s.length;i++){const c=s[i];if(q){if(e)e=false;else if(c==='\\')e=true;else if(c==='"')q=false;continue}
+    if(c==='"')q=true;else if(c===',')cuts.push(i);else if(c==='}'||c===']')cuts.push(i+1)}
+  for(let n=cuts.length-1,tries=0;n>=0&&tries<300;n--,tries++){
+    const part=s.slice(0,cuts[n]).replace(/[,\s]+$/,''),o=openStack(part);if(o.q)continue;
+    try{return JSON.parse(part+o.st.reverse().join(''))}catch(err){}
+  }
+  return null;
+}
+function parseJSON(t){
+  t=String(t||'').replace(/<think>[\s\S]*?(<\/think>|$)/g,'').replace(/`{3}(?:json)?/gi,'');
+  const a=t.search(/[{[]\s*["{]/),b=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));
+  if(a<0)throw{plan:1,message:'it had no plan data in it'};
+  try{return JSON.parse(t.slice(a,b+1))}catch(e){}
+  const l=t[a]==='{'?looseJSON(t.slice(a)):null;if(l)return l;
+  const s=t.slice(a).replace(/[“”]/g,'"').replace(/\/\/[^\n"]*$/gm,'').replace(/,\s*([}\]])/g,'$1');
+  const r=repairJSON(s);if(r)return r;
+  throw{plan:1,message:'it was cut off or garbled'};
+}
+function planIds(){return D.plan?D.plan.sessions.map(s=>`{"day":${s.day},"fmt":"${s.fmt}","items":[${s.items.map(i=>'"'+i.id+'"').join(',')}]}`).join('\n'):''}
 function searchFor(p){return(GOALS.find(g=>g[0]===p.goal)[1]+' exercise '+p.conds.map(c=>c==='pp'?'postpartum':c==='pcos'?'polycystic ovary syndrome':c==='osteo'?'osteoporosis':'').join(' ')).trim()}
 // why: 'new' | 'check' | 'chat' | 'refresh'
 async function aiPlan(why,detail){
@@ -1400,17 +1464,29 @@ async function aiPlan(why,detail){
   try{
     if(!aiReady())throw{code:'nokey'};
     if(!shareOK())throw{code:'noshare'};
-    const r=await askAI([{role:'user',content:req+'\nReply with the JSON only.'}],t=>{AI.planning.chars=t.length;const el=$('#plstat');if(el)el.textContent='Writing your sessions'+'.'.repeat(1+Math.floor(t.length/200)%4)},{rules:planRules(p),searchQ:searchFor(p),max:3000,hist:1});
-    const j=parseJSON(r.text);
-    if(why==='chat'){const np=normProfile(Object.assign({},p,{days:j.days||p.days,mins:j.mins||p.mins,ppWeeks:has(p,'pp')?ppWk(p):null}),p);if(np){np.ppDate=p.ppDate;np.ppWeeks=p.ppWeeks;Object.assign(p,{days:np.days,mins:np.mins})}}
-    const out=sanitizePlan(j,p);
+    const prog=t=>{AI.planning.chars=t.length;const el=$('#plstat');if(el)el.textContent=(AI.planning.retry?'Checking it again':'Writing your sessions')+'.'.repeat(1+Math.floor(t.length/200)%4)};
+    const old={days:p.days,mins:p.mins};let r,j,out,why2='',avoid=[];
+    // Try twice: if the first answer can't be used, ask again (another free model first) and say what was wrong.
+    for(let k=0;k<2&&!out;k++){
+      const fix=why2?`\nYour previous answer could not be used because ${why2}. Reply again with ONLY the JSON object. Use day numbers and the exact exercise ids from the list.`:'';
+      AI.planning.retry=k>0;if(k){prog('');}
+      r=await askAI([{role:'user',content:req+'\nReply with the JSON only.'+fix}],prog,{rules:planRules(p),searchQ:searchFor(p),max:4000,hist:1,avoid,noSearch:k>0});
+      AI.planRaw=String(r.text||'').slice(0,6000);
+      try{
+        j=parseJSON(r.text);
+        if(why==='chat'&&j&&!Array.isArray(j)){const np=normProfile(Object.assign({},p,{days:j.days||p.days,mins:j.mins||p.mins,ppWeeks:has(p,'pp')?ppWk(p):null}),p);if(np)Object.assign(p,{days:np.days,mins:np.mins})}
+        out=sanitizePlan(j,p);
+      }catch(e){if(!(e&&e.plan)&&!(e instanceof SyntaxError))throw e;Object.assign(p,old);why2=e.message||'it was not valid JSON';avoid.push(r.model);if(k)throw e}
+    }
+    AI.planRaw='';
     const start=why==='new'||why==='refresh'||!D.plan?localDate():D.plan.start;
     D.plan={seed:Date.now()%100000,start,sessions:out.sessions,ai:{summary:out.summary,notes:out.notes,sources:r.sources||[],model:r.model||'',date:localDate(),filled:out.filled}};
     if(why==='new'||why==='refresh')D.adj={};
     if(why==='check')D.coachMsg=(D.coachMsg||[]).filter(m=>!/rotated in some new exercises/.test(m)).concat(out.messages.length?out.messages:['Your coach redesigned your sessions for the next two weeks.']);
     if(why==='chat')D.chat.push({role:'assistant',content:'Done. '+(out.messages.join(' ')||'Your plan is updated.')+' Scroll up to see the new week.'});
   }catch(e){
-    const msg=e instanceof SyntaxError||(e&&e.plan)?'The coach’s plan came back unreadable or unsafe.':aiErr(e);
+    const msg=e instanceof SyntaxError||(e&&e.plan)?`The coach’s plan couldn’t be used twice in a row (${e.message||'not valid JSON'}).`:aiErr(e);
+    if(!(e instanceof SyntaxError||(e&&e.plan)))AI.planRaw='';
     if(!D.plan||why==='new'){D.plan=buildPlan(p,Date.now()%100000);D.adj={};AI.planErr=msg+' I built your plan with the backup planner for now. Tap “Ask the coach to redesign” to try again.'}
     else AI.planErr=msg+(why==='check'?' The backup planner made the changes above instead.':' Your plan wasn’t changed.');
   }
