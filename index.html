@@ -283,6 +283,11 @@ const EXR=[
 ];
 const EX={};
 EXR.forEach(([id,n,c,e,f,m,cue])=>EX[id]={id,n,c,eq:e?e.split('|'):[],fl:f?f.split(' '):[],m,cue});
+// Follow-along YouTube videos used as a whole session. Kept in D.videos and added to EX as one timed "exercise".
+function ytId(u){const m=String(u||'').match(/(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null}
+const VIDEO_CUE='Follow along with the video. Pause, slow down or switch to low-impact moves any time.';
+function regVideos(){Object.entries(D.videos||{}).forEach(([id,v])=>EX[id]={id,n:v.n,c:'video',eq:[],fl:[],m:'time',cue:VIDEO_CUE,url:v.yt?'https://www.youtube.com/watch?v='+v.yt:'https://www.youtube.com/results?search_query='+encodeURIComponent(v.q||v.n),yt:v.yt||''})}
+function addVideo(title,yt,q){D.videos=D.videos||{};const id='yv_'+(yt||String(title).toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,24)||'video');D.videos[id]={n:String(title).slice(0,80),yt:yt||'',q:String(q||title).slice(0,80)};regVideos();return id}
 const CATS=[['legs','Legs & glutes'],['push','Push'],['pull','Pull'],['core','Core'],['cardio','Cardio'],['mobility','Mobility'],['dance','Dance'],['yoga','Yoga'],['pilates','Pilates'],['boxing','Boxing']];
 const STYLES=[['strength','Strength training'],['hiit','HIIT'],['dance','Zumba / dance cardio'],['yoga','Yoga'],['pilates','Pilates'],['boxing','Boxing / kickboxing'],['mobility','Stretching & mobility']];
 const SKIND={hiit:'cond',dance:'dance',yoga:'yoga',pilates:'pilates',boxing:'boxing',mobility:'mob'};
@@ -316,6 +321,7 @@ dance:['Dance cardio','Back-to-back dance moves to your own music, in sets of mo
 yoga:['Yoga flow','Poses held with slow breathing. Builds strength, balance and flexibility and calms the mind, which helps recovery and stress hormones.'],
 pilates:['Pilates core','Slow, controlled core and hip work with short rests. Builds deep core strength, posture and control.'],
 boxing:['Boxing rounds','3-minute rounds of punches, footwork and kicks with a minute off, like a real boxing class. Great cardio and stress relief.'],
+video:['Follow-along video','One workout video from YouTube that you follow from start to finish. The timer runs alongside it, and the workout is logged when it ends. The video will pause your music while it plays.'],
 custom:['My workout','A workout you built yourself.']
 };
 const PHASES=[['Base','Learn the moves and find your working effort. Leave a little in the tank.'],['Build','A bit more work than last week: extra time or reps on each exercise.'],['Peak','Your hardest week of the block. Push the last sets while keeping good form.'],['Deload','A lighter week on purpose so your body recovers and adapts. Don’t skip it.']];
@@ -327,7 +333,7 @@ const PEP_SAFE=['Breathe out as you work. Never hold your breath.','Gentle lift 
 const KEY='wta.v1';
 let D={profile:null,plan:null,log:[],custom:[],adj:{},checks:[],pending:null,set:{voice:true,beep:true,duck:false,rate:1,prep:10}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)D=Object.assign(D,s,{set:Object.assign(D.set,s.set||{})})}catch(e){}
-D.custom=D.custom||[];D.adj=D.adj||{};D.checks=D.checks||[];
+D.custom=D.custom||[];D.adj=D.adj||{};D.checks=D.checks||[];D.videos=D.videos||{};regVideos();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
 
 /* ---------- helpers ---------- */
@@ -339,9 +345,9 @@ const localDate=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padSt
 const parseLocal=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const guideUrl=e=>e.c==='yoga'?'https://www.google.com/search?q='+encodeURIComponent('how to do '+e.n+' yoga pose alignment'):e.c==='dance'||e.c==='boxing'?'':'https://www.google.com/search?q='+encodeURIComponent('site:acefitness.org/resources/everyone/exercise-library '+e.n);
-const videoUrl=e=>'https://www.youtube.com/results?search_query='+encodeURIComponent(e.n+({dance:' dance workout step tutorial',yoga:' yoga pose tutorial',pilates:' pilates tutorial',boxing:' boxing technique for beginners'}[e.c]||' proper form'));
-const linksFor=e=>(guideUrl(e)?`<a href="${guideUrl(e)}" target="_blank" rel="noopener">Form guide</a>`:'')+`<a href="${videoUrl(e)}" target="_blank" rel="noopener">${e.c==='dance'?'Step video':'Video'}</a>`;
+const guideUrl=e=>e.c==='video'?'':e.c==='yoga'?'https://www.google.com/search?q='+encodeURIComponent('how to do '+e.n+' yoga pose alignment'):e.c==='dance'||e.c==='boxing'?'':'https://www.google.com/search?q='+encodeURIComponent('site:acefitness.org/resources/everyone/exercise-library '+e.n);
+const videoUrl=e=>e.url?e.url:'https://www.youtube.com/results?search_query='+encodeURIComponent(e.n+({dance:' dance workout step tutorial',yoga:' yoga pose tutorial',pilates:' pilates tutorial',boxing:' boxing technique for beginners'}[e.c]||' proper form'));
+const linksFor=e=>(guideUrl(e)?`<a href="${guideUrl(e)}" target="_blank" rel="noopener">Form guide</a>`:'')+`<a href="${videoUrl(e)}" target="_blank" rel="noopener">${e.c==='video'?(e.yt?'▶ Open the video':'▶ Find it on YouTube'):e.c==='dance'?'Step video':'Video'}</a>`;
 const linksHtml=id=>`<span class="links">${linksFor(EX[id])}</span>`;
 const has=(p,c)=>p&&p.conds.includes(c);
 const ppWk=p=>has(p,'pp')?(p.ppDate?Math.floor((parseLocal(localDate())-parseLocal(p.ppDate))/6048e5):(+p.ppWeeks||0)):99;
@@ -512,7 +518,7 @@ function weekInfo(){
 }
 // effective session for this week: block phase + completed blocks + your check-ins
 function eff(s){
-  if(s.custom)return s;
+  if(s.custom||s.fmt==='video')return s;
   const{bw,block}=weekInfo(),p=D.profile,capped=isCapped(p);
   const a=D.adj[s.day]||0,ob=Math.min(block-1,3)*(capped?0:1);
   const e=JSON.parse(JSON.stringify(s));
@@ -532,6 +538,7 @@ function eff(s){
 function effort(s){
   const p=D.profile||{conds:[]},{bw}=D.plan?weekInfo():{bw:0};
   if(s.custom)return'';
+  if(s.fmt==='video')return isCapped(p)?'Moderate, about 5 to 6 out of 10. Do the low-impact options in the video and never hold your breath.':'Follow the video’s pace, about 6 to 7 out of 10. Take the low-impact option whenever you need to.';
   if(s.fmt==='yoga'||s.fmt==='pilates')return'Controlled, about 5 to 6 out of 10. Move slowly and breathe steadily; never force a stretch.';
   if(isCapped(p)||s.fmt==='low'||s.fmt==='flow')return'Moderate, about 5 to 6 out of 10. You can talk in full sentences. Never hold your breath.';
   const t={sets:p.goal==='strength'?'Hard: the last 2 reps of each set should be a struggle, with 1 or 2 left in the tank (8 out of 10).':'Challenging: finish each set with 2 or 3 good reps left in the tank (7 to 8 out of 10).',
@@ -583,6 +590,7 @@ const estMin=s=>Math.round(steps(s).reduce((a,t)=>a+stepSecs(t),0)/60);
 function tgt(s,it){
   if(s.fmt==='sets')return`${s.sets} × ${it.reps?it.reps+' reps':it.secs+'s'}`;
   if(s.fmt==='tabata')return'20s on / 10s';
+  if(EX[it.id]&&EX[it.id].c==='video')return Math.round(it.secs/60)+' min';
   if(s.custom)return(it.reps?it.reps+' reps':it.secs+'s');
   return`${s.work}s`;
 }
@@ -730,12 +738,12 @@ function nextEntry(){
 }
 function sessCard(key,s0,si){
   const s=eff(s0),gen=!s.custom;
-  const meta=s.fmt==='boxing'?`${s.rounds} rounds of 3 min, ${s.roundRest}s rest`:s.fmt==='dance'?`${s.rounds} sets of ${s.items.length} moves, ${s.roundRest}s breather`:s.fmt==='sets'?`rest ${s.rest}s between sets`:s.fmt==='tabata'?`${s.items.length/2} blocks of 4 min`:s.custom?`${s.rounds} ${s.style==='sets'?'sets':'rounds'}${s.rest?`, ${s.rest}s rest`:''}`:`${s.rounds} rounds, ${s.rest}s rest`;
+  const meta=s.fmt==='video'?`one ${Math.round(s.items[0].secs/60)}-minute video, follow along`:s.fmt==='boxing'?`${s.rounds} rounds of 3 min, ${s.roundRest}s rest`:s.fmt==='dance'?`${s.rounds} sets of ${s.items.length} moves, ${s.roundRest}s breather`:s.fmt==='sets'?`rest ${s.rest}s between sets`:s.fmt==='tabata'?`${s.items.length/2} blocks of 4 min`:s.custom?`${s.rounds} ${s.style==='sets'?'sets':'rounds'}${s.rest?`, ${s.rest}s rest`:''}`:`${s.rounds} rounds, ${s.rest}s rest`;
   return`<div class="card">
 <div class="row between"><div><span class="tag">${s.day!=null?DAYL[s.day]:'My workout'}</span><h3 style="margin-top:8px">${esc(s.title)}</h3><p class="muted small">${esc(FMT[s.fmt][0])} · about ${estMin(s0)} min · ${meta}</p></div>
 <button class="pri" data-start="${key}">Start</button></div>
 ${gen?`<p class="focus"><b>Focus:</b> ${esc(s.focus||FOCUS[s.kind]||'')}</p><p class="focus"><b>Effort:</b> ${esc(effort(s))}</p>`:''}
-<ul class="exl">${s.items.map((it,i)=>`<li><div class="nm"><b>${esc(EX[it.id].n)}</b><span class="muted small">${esc(EX[it.id].cue)}</span><br>${linksHtml(it.id)}</div><span class="tgt">${tgt(s,it)}</span>${gen?`<button class="ib" aria-label="Swap ${esc(EX[it.id].n)}" data-swap="${si}:${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg></button>`:''}</li>`).join('')}</ul>
+<ul class="exl">${s.items.map((it,i)=>`<li><div class="nm"><b>${esc(EX[it.id].n)}</b><span class="muted small">${esc(EX[it.id].cue)}</span><br>${linksHtml(it.id)}</div><span class="tgt">${tgt(s,it)}</span>${gen&&s.fmt!=='video'?`<button class="ib" aria-label="Swap ${esc(EX[it.id].n)}" data-swap="${si}:${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg></button>`:''}</li>`).join('')}</ul>
 ${s.warm&&s.warm.length?`<details><summary>Warm-up and cool-down</summary><p class="small">Warm-up, 30s each: ${s.warm.map(id=>esc(EX[id].n)).join(', ')}</p><p class="small">Cool-down, 30s each: ${s.cool.map(id=>esc(EX[id].n)).join(', ')}</p></details>`:''}
 ${gen?`<div class="row" style="margin-top:6px"><button class="ghost" data-regen="${si}">Shuffle this day</button><button class="ghost" data-copy="${si}">Edit as my own</button></div>`:`<div class="row" style="margin-top:6px"><button class="ghost" data-edit="${esc(s.cid)}">Edit</button></div>`}
 </div>`;
@@ -891,7 +899,7 @@ ${c.items.length?`<ul class="exl">${c.items.map((it,i)=>{const w=whyNot(EX[it.id
 }
 function renderPick(){
   const p=D.profile,q=PK.q.trim().toLowerCase();
-  const list=Object.values(EX).filter(e=>(!PK.cat||e.c===PK.cat)&&(!q||e.n.toLowerCase().includes(q)));
+  const list=Object.values(EX).filter(e=>e.c!=='video'&&(!PK.cat||e.c===PK.cat)&&(!q||e.n.toLowerCase().includes(q)));
   $('#plist').innerHTML=list.map(e=>{const w=whyNot(e,p),eq=p&&!eqOk(e,p);return`<li><div class="nm"><b>${esc(e.n)}</b><span class="muted small">${esc(CATS.find(c=>c[0]===e.c)[1])}${e.eq.length?' · needs '+esc(e.eq.map(q=>EQUIP.find(z=>z[0]===q)[1].toLowerCase()).join(' or ')):''}</span>${w.length?`<br><span class="bad">Not advised with: ${esc(w.join(', '))}</span>`:''}${eq?'<br><span class="muted small">Not in your equipment list</span>':''}</div><button class="ib" data-add="${e.id}" aria-label="Add ${esc(e.n)}">+</button></li>`}).join('')||'<li class="muted">No match.</li>';
 }
 
@@ -1236,7 +1244,7 @@ const shareBox=()=>AI.mode==='local'?'':`<label class="row" style="gap:10px;alig
 const aiReady=()=>AI.mode==='claude'||AI.mode==='local'||(AI.mode==='api'&&hasKey());
 const ids=a=>a.map(x=>x[0]).join(', ');
 const CHAT_RULES=AI_RULES+`
-- If they ask to change their plan (exercises, days, session length, styles, difficulty), reply briefly and end with one final line exactly like: CHANGE_REQUEST: <one-line summary of the change>`;
+- If they ask to change their plan in any way (swap, replace, add, remove or move a session or exercise, use a workout video instead, days, session length, styles, difficulty), it is a plan change: reply briefly and ALWAYS end with one final line exactly like: CHANGE_REQUEST: <one-line summary of the change>. If the change uses a specific video, put its full YouTube link in that line. The app applies the change when they tap the button, so never tell them to edit the plan themselves.`;
 function intakeRules(){return`You are an expert personal trainer with women's health knowledge (PCOS, pregnancy, postpartum), running a first consultation inside a workout app. Have a warm, short chat to learn:
 1. Main goal.
 2. Age, height (cm) and weight (kg).
@@ -1311,13 +1319,24 @@ function splitProfile(t){
   if(raw)return{text:t.slice(0,raw.index).trim(),json:looseJSON(raw[0])};
   return{text:t};
 }
-function splitChange(t){const m=t.match(/\n?\s*CHANGE_REQUEST:\s*(.+)\s*$/);return m?{text:t.slice(0,m.index).trim(),change:m[1].trim().slice(0,200)}:{text:t}}
+function splitChange(t){const m=t.match(/\n?[ \t>*_`]*CHANGE[_ ]REQUEST[*_`]*\s*:\s*([^\n]+)/i);if(!m)return{text:t};
+  const change=m[1].replace(/^[*_`\s]+|[*_`\s]+$/g,'').slice(0,300);return change?{text:(t.slice(0,m.index)+t.slice(m.index+m[0].length)).trim(),change}:{text:t}}
+// Words that mean "change my plan". Used when the coach forgets the CHANGE_REQUEST line.
+const CHG_RX=/\b(replace|swap|switch|instead|change|move|add|remove|drop|reschedule|update my plan|make (?:my|the|it|this|that|fridays?|mondays?|tuesdays?|wednesdays?|thursdays?|saturdays?|sundays?))\b/i;
+const YT_RX=/https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\/[^\s)\]>"']+/i;
+function changeFor(q,reply,marked){
+  let c=marked||(CHG_RX.test(q)&&!/^\s*(why|what|how|when|should|is|are|can i|do i)\b/i.test(q)?q.trim().slice(0,200):'');
+  if(!c)return'';
+  const u=(String(reply).match(YT_RX)||String(q).match(YT_RX)||[])[0];
+  if(u&&ytId(u)&&!c.includes(ytId(u)))c=(c+' Video: https://www.youtube.com/watch?v='+ytId(u)).slice(0,300);
+  return c;
+}
 
 /* safe exercise set and formats for this person */
 function okSet(p){const x=excluded(p),out=new Set();CATS.forEach(([c])=>pool(c,p,x).forEach(e=>out.add(e.id)));return out}
 function okFmts(p){
   if(isRebuild(p))return['low','flow','yoga','pilates'];
-  const f=['sets','circuit','tabata','low','flow','dance','yoga','pilates','boxing'];
+  const f=['sets','circuit','tabata','low','flow','dance','yoga','pilates','boxing','video'];
   return isCapped(p)?f.filter(x=>x!=='tabata'&&x!=='circuit'):f;
 }
 function healthRules(p){
@@ -1334,7 +1353,7 @@ Output ONLY one JSON object and nothing else, in this shape:
 {"summary":"2-3 sentences: your approach and why it suits them","notes":["3-5 short coaching notes: weekly activity targets, recovery, food or lifestyle tips for their goal and conditions"],"sessions":[{"day":0,"title":"Short name","kind":"full","fmt":"sets","focus":"one line on what this session does","sets":3,"rest":60,"items":[{"id":"goblet","reps":10},{"id":"plank","secs":30}]},{"day":2,"title":"Short name","kind":"cond","fmt":"circuit","focus":"…","work":40,"rest":20,"rounds":3,"roundRest":60,"items":[{"id":"squat"},{"id":"march"}]}]}
 Rules:
 - Exactly one session for each training day: ${p.days.map(d=>d+'='+DAYL[d]).join(', ')}. Each must fit about ${p.mins} minutes, including the 4-minute warm-up and 3-minute cool-down the app adds.
-- fmt must be one of: ${okFmts(p).join(', ')}. sets = strength sets (use sets, rest; items have reps, or secs for (t) moves). circuit/low = timed stations (work secs, rest, rounds, roundRest). tabata = 20s on/10s off x8, give 4, 6 or 8 items in pairs. flow, yoga, pilates, dance = timed holds or moves (work, rest, rounds). boxing = 3-minute rounds of 3 moves (work, rounds, roundRest).
+- fmt must be one of: ${okFmts(p).join(', ')}. sets = strength sets (use sets, rest; items have reps, or secs for (t) moves). circuit/low = timed stations (work secs, rest, rounds, roundRest). tabata = 20s on/10s off x8, give 4, 6 or 8 items in pairs. flow, yoga, pilates, dance = timed holds or moves (work, rest, rounds). boxing = 3-minute rounds of 3 moves (work, rounds, roundRest).${okFmts(p).includes('video')?` video = ONE follow-along YouTube workout video for the whole session; use it only when they ask for a video. Shape: {"day":2,"title":"Short name","kind":"dance","fmt":"video","focus":"…","video":{"title":"video title","url":"https://www.youtube.com/watch?v=…","mins":30}} (no items). Copy the exact link from the request or their current plan; never make one up. Without a link, leave url out and the app searches YouTube for the title.`:''}
 - kind is one of: ${Object.keys(KNAME).join(', ')}.
 - Use ONLY these exercise ids, already filtered for their equipment and health ((t) = timed):
 ${lib}
@@ -1356,12 +1375,13 @@ function rawSecs(S){
   else t+=S.rounds*(it.length*(S.work+S.rest)-S.rest)+(S.rounds-1)*S.roundRest;
   return t;
 }
-const FMT_SYN=[['tabata',/tabata/],['boxing',/box|kick/],['dance',/dance|zumba|aerobic/],['yoga',/yoga/],['pilates',/pilates/],['flow',/flow|mobil|stretch|posture/],['low',/low|gentle|impact|walk|steady/],['circuit',/circuit|interval|hiit|station|metcon|cardio|amrap|emom|timed/],['sets',/set|strength|weight|lift|resist|straight|super|rep/]];
+const FMT_SYN=[['video',/video|youtube|follow/],['tabata',/tabata/],['boxing',/box|kick/],['dance',/dance|zumba|aerobic/],['yoga',/yoga/],['pilates',/pilates/],['flow',/flow|mobil|stretch|posture/],['low',/low|gentle|impact|walk|steady/],['circuit',/circuit|interval|hiit|station|metcon|cardio|amrap|emom|timed/],['sets',/set|strength|weight|lift|resist|straight|super|rep/]];
 function toFmt(v,r,fmts){
   let t=lc(v),f=fmts.includes(t)?t:null;
   if(!f&&t)for(const [k,rx] of FMT_SYN)if(rx.test(t)){f=k;break}
-  if(!f)f=r&&r.sets!=null?'sets':r&&r.work!=null?'circuit':null;
+  if(!f)f=r&&(r.video||r.url)?'video':r&&r.sets!=null?'sets':r&&r.work!=null?'circuit':null;
   if(!f)return null;
+  if(f==='video'&&!fmts.includes('video'))return null;
   return fmts.includes(f)?f:fmts.includes('low')&&['sets','circuit','tabata'].includes(f)?'low':null;
 }
 const KIND_SYN=[['rebuild',/rebuild|pelvic|rehab|recover/],['yoga',/yoga/],['pilates',/pilates/],['dance',/dance|zumba/],['boxing',/box/],['mob',/mob|stretch|posture/],['lower',/lower|leg|glute/],['upper',/upper|push|pull|arm|chest/],['cond',/cond|cardio|hiit|metcon/],['full',/full|total/]];
@@ -1391,6 +1411,15 @@ function aiSession(r,p,ok,fmts){
   if(!r||typeof r!=='object')return null;
   const day=toDay(r.day);if(day==null||!p.days.includes(day))return null;
   const fmt=toFmt(r.fmt??r.format,r,fmts);if(!fmt)return null;
+  if(fmt==='video'){
+    const v=r.video&&typeof r.video==='object'?r.video:{url:typeof r.video==='string'?r.video:''};
+    const yt=ytId(v.url||v.link||r.url||r.link||'');
+    const vt=String(v.title||v.name||r.videoTitle||r.title||'Dance cardio video').slice(0,80);
+    const mins=cInt(v.mins??v.minutes??v.length??r.mins??r.minutes,5,90,Math.max(10,p.mins-7));
+    const kv=toKind(r.kind);const kind=kv&&['dance','cond','yoga','pilates','mob','boxing','full'].includes(kv)?kv:'dance';
+    const id=addVideo(vt,yt,v.search||vt);
+    return Object.assign({day,kind,fmt,title:String(r.title||vt).slice(0,40),focus:String(r.focus||'').slice(0,160),ai:true,work:mins*60,rest:0,rounds:1,roundRest:0,items:[{id,secs:mins*60}]},warmCool(p));
+  }
   const capped=isCapped(p),seen=new Set();
   const raw=Array.isArray(r.items)?r.items:Array.isArray(r.exercises)?r.exercises:[];
   let items=raw.map(i=>{const id=toEx(i,ok);if(!id||seen.has(id))return null;seen.add(id);const o=i&&typeof i==='object'?i:{};
@@ -1461,7 +1490,7 @@ function parseJSON(t){
   const r=repairJSON(s);if(r)return r;
   throw{plan:1,message:'it was cut off or garbled'};
 }
-function planIds(){return D.plan?D.plan.sessions.map(s=>`{"day":${s.day},"fmt":"${s.fmt}","items":[${s.items.map(i=>'"'+i.id+'"').join(',')}]}`).join('\n'):''}
+function planIds(){return D.plan?D.plan.sessions.map(s=>{const v=s.fmt==='video'&&EX[s.items[0].id];return v?JSON.stringify({day:s.day,fmt:'video',kind:s.kind,video:{title:v.n,url:v.yt?v.url:undefined,mins:Math.round(s.items[0].secs/60)}}):`{"day":${s.day},"fmt":"${s.fmt}","items":[${s.items.map(i=>'"'+i.id+'"').join(',')}]}`}).join('\n'):''}
 function searchFor(p){return(GOALS.find(g=>g[0]===p.goal)[1]+' exercise '+p.conds.map(c=>c==='pp'?'postpartum':c==='pcos'?'polycystic ovary syndrome':c==='osteo'?'osteoporosis':'').join(' ')).trim()}
 // why: 'new' | 'check' | 'chat' | 'refresh'
 async function aiPlan(why,detail){
@@ -1562,7 +1591,7 @@ function bindPlanChat(){
   app.querySelectorAll('[data-chg]').forEach(b=>b.addEventListener('click',()=>{const m=D.chat[+b.dataset.chg];if(!m||AI.planning)return;m.applied=true;save();aiPlan('chat',m.change)}));
 }
 function showErr(e){AI.err=aiErr(e);const er=$('#aerr');if(er){er.hidden=false;er.textContent=AI.err}}
-function bubble(m,i){return`<div class="msg ${m.role}">${m.safety?`<b>${esc(SAFETY)}</b>\n\n`:''}${esc(plain(m.content))}${m.role==='assistant'?srcHtml(m.sources):''}${m.change&&!m.applied&&i!=null?`<div class="row" style="margin-top:10px"><button class="pri" data-chg="${i}">Update my plan: ${esc(m.change)}</button></div>`:''}</div>`}
+function bubble(m,i){return`<div class="msg ${m.role}">${m.safety?`<b>${esc(SAFETY)}</b>\n\n`:''}${esc(plain(m.content))}${m.role==='assistant'?srcHtml(m.sources):''}${m.change&&!m.applied&&i!=null?`<div class="row" style="margin-top:10px"><button class="pri" data-chg="${i}">Update my plan: ${esc(m.change.replace(/\s*Video: \S+$/,' (with this video)').slice(0,140))}</button></div>`:''}</div>`}
 async function coachAsk(q){
   if(AI.busy||!aiReady())return;AI.busy=true;AI.err='';
   D.chat.push({role:'user',content:q});const flag=RED.test(q);
@@ -1571,9 +1600,9 @@ async function coachAsk(q){
   try{
     const hist=D.chat.slice(-8).map(m=>({role:m.role,content:m.content}));
     while(hist.length&&hist[0].role!=='user')hist.shift();
-    const r=await askAI(hist,t=>{el.textContent=(flag?SAFETY+'\n\n':'')+plain(splitChange(t).text.replace(/\n?\s*CHANGE_REQ[\s\S]*$/,''))},{rules:CHAT_RULES});
+    const r=await askAI(hist,t=>{el.textContent=(flag?SAFETY+'\n\n':'')+plain(splitChange(t).text.replace(/\n?[ \t>*_`]*CHANGE[_ ]REQ[\s\S]*$/i,''))},{rules:CHAT_RULES});
     const sc=splitChange(r.text||'');
-    D.chat.push({role:'assistant',content:sc.text||'(no answer)',sources:r.sources,safety:flag,change:sc.change});if(D.chat.length>60)D.chat=D.chat.slice(-60);save();
+    D.chat.push({role:'assistant',content:sc.text||'(no answer)',sources:r.sources,safety:flag,change:changeFor(q,r.text||'',sc.change)||undefined});if(D.chat.length>60)D.chat=D.chat.slice(-60);save();
   }catch(e){D.chat.pop();showErr(e)}
   AI.busy=false;if($('#af'))rerender(vPlan);
 }
