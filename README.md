@@ -45,15 +45,21 @@ iOS pauses web apps while the phone is locked. The timer uses real clock time, s
 
 ## AI coach setup (free)
 
-1. Sign in at [openrouter.ai](https://openrouter.ai) (a Google account works, no card needed).
-2. Open [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys), tap **Create API key** and copy it (it starts with `sk-or-`).
-3. In the app, open **Coach** (or **Settings › AI coach**), paste the key, tap **Save key**, then **Test**.
+The coach uses **Google Gemini** (AI Studio free tier) first. If Gemini is busy or out of free requests, it falls back to free open-source models on **OpenRouter**, if you've added that key too.
 
-- Free limits: 50 questions a day and 20 a minute on free models. The daily count resets at midnight UTC. Don't add credits and it stays free.
-- If a free model is busy, the app retries automatically through several free open models (Gemma, Nemotron, plus any new free open models OpenRouter lists, then OpenRouter's free router).
-- If you see a privacy error, open [openrouter.ai/settings/privacy](https://openrouter.ai/settings/privacy) and allow free model endpoints.
-- The key is stored only on your phone and is never in this repository. **Test** sends only the word "OK".
-- **Privacy switch:** "Share my details with the online coach" is off until you turn it on. Off: the coach sees only what you type, and the built-in planner makes and adjusts your plan. On: your profile, plan, recent workouts and progress checks go to OpenRouter and the model host, only when you tap Send, Build, Update or save a progress check. Nothing is sent when the app opens. Free hosts may keep what they receive.
+**Gemini key (main):**
+1. Open [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and sign in with Google.
+2. Tap **Create API key** and copy it (it starts with `AIza`). Don't turn on billing, and it stays free.
+
+**OpenRouter key (backup, optional):** sign in at [openrouter.ai](https://openrouter.ai), open [Settings › Keys](https://openrouter.ai/settings/keys), tap **Create API key** and copy it (starts with `sk-or-`).
+
+In the app, open **Settings › AI coach**, paste the keys, tap **Save keys**, then **Test**. You only do this once per phone.
+
+- Keys are stored only in your phone's browser storage and are never in this repository. **Test** sends only the word "OK".
+- Gemini: the app tries several free Flash models in turn (Gemini 3.8 Flash, 3.6 Flash, 3 Flash Preview, Flash-Lite and others your key can use). Free limits are per model, per minute and per day; see [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit). The daily count resets at midnight Pacific time (1:30 PM India time).
+- OpenRouter: 50 requests a day and 20 a minute on free models. It tries Gemma, Nemotron and other free open models, then OpenRouter's free router.
+- On Google's free tier, Google may use what you send to improve its products and people may review it. Free OpenRouter hosts may keep what they receive.
+- **Privacy switch:** "Share my details with the online coach" is off until you turn it on. Off: the coach sees only what you type, and the built-in planner makes and adjusts your plan. On: your profile, plan, recent workouts and progress checks go to Google Gemini (or OpenRouter when Gemini is busy), only when you tap Send, Build, Update or save a progress check. Nothing is sent when the app opens.
 - Source lookups send only the key words of your question to NIH MedlinePlus and Europe PMC, never your profile.
 - **On this phone (experimental)**: Settings › AI coach can switch to an on-device model (Llama 3.2 1B or Qwen3 1.7B, needs iOS 26). It can crash on phones with less memory.
 - In the Claude preview the coach runs on Claude instead.
