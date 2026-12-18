@@ -6,12 +6,18 @@ A personal workout planner and tracker that runs on iPhone as a home-screen web 
 
 ## What it does
 
-The app is driven by an AI coach (free open-source models, see setup below):
+The app is driven by an AI coach (free Google Gemini and open models, see setup below). It has four tabs:
+
+- **Workouts**: today's workout with a body map of the muscles it trains, your week at a glance, and a preview of every session (effort target, swap any exercise, then Start).
+- **Coach**: chat with your coach. When you ask for a change, it shows a before-and-after card and nothing changes until you tap Apply.
+- **Progress**: a weekly recap, sets per muscle group this week vs last, a calendar of workouts, progress checks and your history.
+- **Me**: what the coach knows about you, step-by-step setup, your own workouts and settings.
+
 
 - **Gets to know you in a chat**: goals, current fitness, age and body stats, health conditions (including PCOS, pregnancy and postpartum), workout styles you enjoy, equipment and your schedule. You confirm a summary before anything is built. A form is still there if you prefer.
 - **Designs your whole plan**: the coach picks the format, exercises, sets, reps, work and rest for every training day and explains the approach. Every session is checked before you see it: only exercises that suit your equipment and health are allowed, numbers are kept in safe ranges, and sessions are trimmed to fit your time. Anything that fails is replaced by the built-in planner.
-- **Revises it as you go**: after each two-week progress check the coach redesigns your sessions from your test results, how the workouts felt, energy, sleep and aches. You can also ask for changes in plain words on the Plan screen ("make Fridays dance", "I hurt my knee"), then tap to apply.
-- **Answers questions** on the Plan screen, using trusted sources (NIH MedlinePlus and recent reviews and guidelines from Europe PMC). Warning signs always get a fixed safety message.
+- **Revises it as you go**: after each two-week progress check the coach redesigns your sessions from your test results, how the workouts felt, energy, sleep and aches. You can also ask for changes in plain words on the Coach tab ("make Fridays dance", "I hurt my knee"), then review and apply.
+- **Answers questions** on the Coach tab, using trusted sources (NIH MedlinePlus and recent reviews and guidelines from Europe PMC). Warning signs always get a fixed safety message.
 - **Works without AI too**: if the coach can't be reached, the built-in rule-based planner builds and adjusts your plan.
 
 - **Coaches you**: a 4-week block (Base, Build, Peak, Deload), effort targets for every session, and a check-in after each workout that adjusts that day next week.
@@ -21,7 +27,7 @@ The app is driven by an AI coach (free open-source models, see setup below):
 - **Built-in planner** (backup) plans your week from your age, height, weight, fitness level, goal, health conditions, equipment, training days and session length.
 - **Picks a format** (timed circuit, Tabata, strength sets, low-impact circuit or mobility flow) and explains why.
 - **Leaves out risky moves** for the conditions you tick (knee, back, shoulder, wrist, blood pressure, heart, PCOS, pregnancy, postpartum, osteoporosis and more) and tells you to check with your doctor. It is not medical advice.
-- **Tracks the workout**: exercise, reps or time, set or round, a big countdown for every work and rest step, and what's next.
+- **Tracks the workout**: exercise, reps or time, set or round, a big countdown for every work and rest step, and what's next. Log the reps and weight you actually did for each set.
 - **Talks to you**: spoken cues for each exercise and rest, "10 seconds left", "halfway", plus countdown beeps.
 - **Plays nicely with music**: cues mix over YouTube Music (or any music app) instead of stopping it.
 - **Form help**: every exercise has a one-line form cue plus links to an ACE Fitness guide and technique videos.
