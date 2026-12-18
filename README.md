@@ -51,7 +51,11 @@ iOS pauses web apps while the phone is locked. The timer uses real clock time, s
 
 ## AI coach setup (free)
 
-The coach uses **Google Gemini** (AI Studio free tier) first. If Gemini is busy or out of free requests, it falls back to free open-source models on **OpenRouter**, if you've added that key too.
+If you add an **OpenAI** key (optional, paid from your own OpenAI credit), the coach uses it first: GPT-6 Luna for chat and GPT-6.1 Terra for designing and revising your plan. A chat costs well under a cent. If OpenAI fails, your key is wrong or your credit runs out, it falls back to the free providers.
+
+Without OpenAI, the coach uses **Google Gemini** (AI Studio free tier) first. If Gemini is busy or out of free requests, it falls back to free open-source models on **OpenRouter**, if you've added that key too.
+
+**OpenAI key (optional):** open [platform.openai.com/api-keys](https://platform.openai.com/api-keys), create a secret key and paste it into Settings › AI coach. Set a monthly budget in OpenAI's billing settings for a hard cap.
 
 **Gemini key (main):**
 1. Open [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and sign in with Google.
@@ -65,7 +69,7 @@ In the app, open **Settings › AI coach**, paste the keys, tap **Save keys**, t
 - Gemini: the app tries several free Flash models in turn (Gemini 3.8 Flash, 3.6 Flash, 3 Flash Preview, Flash-Lite and others your key can use). Free limits are per model, per minute and per day; see [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit). The daily count resets at midnight Pacific time (1:30 PM India time).
 - OpenRouter: 50 requests a day and 20 a minute on free models. It tries Gemma, Nemotron and other free open models, then OpenRouter's free router.
 - On Google's free tier, Google may use what you send to improve its products and people may review it. Free OpenRouter hosts may keep what they receive.
-- **Privacy switch:** "Share my details with the online coach" is off until you turn it on. Off: the coach sees only what you type, and the built-in planner makes and adjusts your plan. On: your profile, plan, recent workouts and progress checks go to Google Gemini (or OpenRouter when Gemini is busy), only when you tap Send, Build, Update or save a progress check. Nothing is sent when the app opens.
+- **Privacy switch:** "Share my details with the online coach" is off until you turn it on. Off: the coach sees only what you type, and the built-in planner makes and adjusts your plan. On: your profile, plan, recent workouts and progress checks go to OpenAI if you added that key, otherwise Google Gemini (or OpenRouter when Gemini is busy), only when you tap Send, Build, Update or save a progress check. Nothing is sent when the app opens.
 - Source lookups send only the key words of your question to NIH MedlinePlus and Europe PMC, never your profile.
 - **On this phone (experimental)**: Settings › AI coach can switch to an on-device model (Llama 3.2 1B or Qwen3 1.7B, needs iOS 26). It can crash on phones with less memory.
 - In the Claude preview the coach runs on Claude instead.

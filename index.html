@@ -951,7 +951,7 @@ ${s.warm&&s.warm.length?`<details class="coach"><summary>Warm-up and cool-down</
 function vCoach(){
   D.chat=D.chat||[];
   app.innerHTML=`<div class="pg">
-<div class="row" style="flex-wrap:nowrap;gap:12px"><span style="width:44px;height:44px;border-radius:22px;background:var(--work);display:flex;align-items:center;justify-content:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--on-work)" stroke-width="2.2" aria-hidden="true"><path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/></svg></span><div><h1 class="hi" style="font-size:30px">Your coach</h1><div class="small muted">${AI.mode==='claude'?'Claude (preview)':AI.mode==='local'?'On this phone':D.set.gmKey?'Gemini':'OpenRouter free models'}${shareOK()?' · sees your plan and check-ins':' · sees only what you type'}</div></div></div>
+<div class="row" style="flex-wrap:nowrap;gap:12px"><span style="width:44px;height:44px;border-radius:22px;background:var(--work);display:flex;align-items:center;justify-content:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--on-work)" stroke-width="2.2" aria-hidden="true"><path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/></svg></span><div><h1 class="hi" style="font-size:30px">Your coach</h1><div class="small muted">${AI.mode==='claude'?'Claude (preview)':AI.mode==='local'?'On this phone':D.set.oaKey?'OpenAI':D.set.gmKey?'Gemini':'OpenRouter free models'}${shareOK()?' · sees your plan and check-ins':' · sees only what you type'}</div></div></div>
 ${keyCard('Turn on your AI coach','Your coach answers questions, explains your plan and changes it when you ask.')}
 ${planChat()}
 </div>`;
@@ -1236,7 +1236,7 @@ ${hasKey()?'':keySteps()}${keyForm()}`}
   $('#mdel').addEventListener('click',async()=>{const o=$('#mdelo');try{if(!WL)WL=await import('./web-llm.mjs');for(const m of MODELS)await WL.deleteModelAllInfoInCache(m[0]);if(AI.engine){await AI.engine.unload();AI.engine=null}delete s.modelReady;save();o.textContent='Deleted.'}catch(e){o.textContent='Nothing to delete here.'}});
   $('#reset').addEventListener('click',()=>{$('#rconf').hidden=false});
   $('#rno').addEventListener('click',()=>{$('#rconf').hidden=true});
-  $('#ryes').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch(e){}delete s.apiKey;delete s.orKey;delete s.gmKey;D={profile:null,plan:null,log:[],custom:[],adj:{},checks:[],pending:null,set:s};location.hash='#setup';route()});
+  $('#ryes').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch(e){}delete s.apiKey;delete s.orKey;delete s.gmKey;delete s.oaKey;D={profile:null,plan:null,log:[],custom:[],adj:{},checks:[],pending:null,set:s};location.hash='#setup';route()});
 }
 
 /* ---------- AI coach: Google Gemini free tier (main) + OpenRouter free open models (backup), or on-device (WebLLM) + keyless trusted search ---------- */
@@ -1251,9 +1251,25 @@ const OPEN_FAM=/gemma|llama|qwen|nemotron|gpt-oss|deepseek|mistral|glm|kimi|olmo
 // Google Gemini (AI Studio free tier), called straight from the phone through its OpenAI-compatible endpoint.
 const GM_BASE='https://generativelanguage.googleapis.com/v1beta/openai';
 const GM_PREF=['gemini-3.8-flash','gemini-3.6-flash','gemini-3-flash-preview','gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash-lite','gemma-4-31b-it'];
+// OpenAI (paid, her own key): main provider when a key is saved. Cheap fast model for chat, a smarter one for plan design.
+const OA_BASE='https://api.openai.com/v1';
+const OA_CHAT=['gpt-6-luna','gpt-5.6-luna','gpt-5.4-nano','gpt-6.1-terra','gpt-5.4-mini','gpt-5-mini','gpt-4.1-mini','gpt-4o-mini'];
+const OA_SMART=['gpt-6.1-terra','gpt-5.4-mini','gpt-6-luna','gpt-5.6-luna','gpt-5-mini','gpt-4.1-mini','gpt-4o-mini'];
+let OA_IDS=null;
+async function oaModels(f,key,smart){
+  if(!OA_IDS){try{const r=await withTimeout(f(OA_BASE+'/models',{headers:{'Authorization':'Bearer '+key}}),6000);if(r.status===401)throw{oa:true,status:401,message:'openai key'};const j=await r.json();OA_IDS=new Set((j.data||[]).map(m=>String(m.id)))}catch(e){if(e&&e.oa)throw e;OA_IDS=new Set()}}
+  const pref=smart?OA_SMART:OA_CHAT,got=pref.filter(m=>OA_IDS.has(m));
+  return(got.length?got:pref).slice(0,3);
+}
+// One OpenAI request. Newer models take max_completion_tokens and may refuse temperature or reasoning_effort, so retry once without them.
+async function oaOnce(f,key,model,msgs,max,onText){
+  const url=OA_BASE+'/chat/completions',lean={max_tokens:undefined,temperature:undefined,max_completion_tokens:max+2000};
+  try{return await chatOnce(f,url,key,model,msgs,max,onText,null,Object.assign({reasoning_effort:'low'},lean))}
+  catch(e){if(e.status===400&&/reasoning|temperature|unsupported|not support/i.test(e.message))return await chatOnce(f,url,key,model,msgs,max,onText,null,lean);throw e}
+}
 const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
 const orModel=()=>D.set.orModel||API_MODELS[0][0];
-const hasKey=()=>!!(D.set.gmKey||'').trim()||!!(D.set.orKey||'').trim();
+const hasKey=()=>!!(D.set.oaKey||'').trim()||!!(D.set.gmKey||'').trim()||!!(D.set.orKey||'').trim();
 let OR_LIVE=null,GM_MODELS=null;
 async function liveFree(f){
   if(OR_LIVE)return OR_LIVE;
@@ -1369,13 +1385,24 @@ async function askAI(history,onText,opts={}){
     return{text:r.text||'',sources:r.sources||[]};
   }
   if(AI.mode==='api'){
-    const gmKey=(D.set.gmKey||'').trim(),orKey=(D.set.orKey||'').trim();if(!gmKey&&!orKey)throw{code:'nokey'};
+    const oaKey=(D.set.oaKey||'').trim(),gmKey=(D.set.gmKey||'').trim(),orKey=(D.set.orKey||'').trim();if(!oaKey&&!gmKey&&!orKey)throw{code:'nokey'};
     const f=opts.fetch||fetch,last=history[history.length-1].content,max=opts.max||700;
     const sources=opts.noSearch?[]:await findSources(opts.searchQ||last).catch(()=>[]);
     const sys=(opts.rules||AI_RULES)+'\n\n'+(opts.noContext||!shareOK()?'':coachContext(false))+(sources.length?'\n\nSOURCES:\n'+sources.map((s,i)=>`[${i+1}] ${s.title}: ${s.text}`).join('\n'):'')+(opts.extra?'\n\n'+opts.extra:'');
     const msgs=[{role:'system',content:sys}].concat(history.slice(-(opts.hist||8)).map(m=>({role:m.role,content:m.content})));
-    const tries=[];let firstErr=null,daily=null;
-    // 1) Google Gemini (main). Busy or out of today's free requests on one model: try the next model.
+    const tries=[];let firstErr=null,daily=null;const more=!!(gmKey||orKey)&&!opts.only;
+    // 0) OpenAI (paid, her own key). Bad key or no credit left: fall back to the free providers.
+    if(oaKey&&!opts.only||opts.only==='oa'){
+      try{for(const m of (await oaModels(f,oaKey,max>=2000)).filter(m=>!(opts.avoid||[]).includes(m))){
+        try{const text=await oaOnce(f,oaKey,m,msgs,max,onText);return{text,sources,model:m}}
+        catch(e){tries.push(m);
+          if(e.status===401||e.status===403&&/key|permission/i.test(e.message))throw{oa:true,status:401,message:'openai key'};
+          if(/insufficient_quota|exceeded your current quota|billing/i.test(e.message))throw{oaquota:true,status:429,message:e.message};
+          firstErr=firstErr||e;if(!e.next&&!(e.status===400||e.status===404))throw e;
+          onText&&onText('OpenAI is busy, trying another model…');await sleepMs(e.net?300:500)}}}
+      catch(e){if(!more)throw e;firstErr=firstErr||e;onText&&onText('OpenAI didn’t answer, using the free coach…')}
+    }
+    // 1) Google Gemini (free). Busy or out of today's free requests on one model: try the next model.
     if(gmKey&&!opts.only||opts.only==='gm'){
       for(const m of (await gmModels(f,gmKey)).filter(m=>!(opts.avoid||[]).includes(m))){
         try{const text=await chatOnce(f,GM_BASE+'/chat/completions',gmKey,m,msgs,max,onText,null,{reasoning_effort:'low'});return{text,sources,model:m}}
@@ -1419,7 +1446,7 @@ const plain=t=>String(t||'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#+\s*/gm,'
 function srcHtml(src){const s=(src||[]).filter(x=>safeUrl(x.url)).slice(0,6);return s.length?`<div class="src"><b>Sources</b>${s.map((x,i)=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">[${i+1}] ${esc(x.title||x.url)}</a>`).join('')}</div>`:''}
 /* ---------- AI planner: intake chat, plan design, revisions, plan chat ---------- */
 const shareOK=()=>AI.mode==='local'||!!D.set.share;
-const shareBox=()=>AI.mode==='local'?'':`<label class="row" style="gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" class="sharechk" ${D.set.share?'checked':''} style="flex:none;margin-top:2px"><span class="small"><b>Share my details with the online coach.</b> Your profile (age, height, weight, health conditions, goals, schedule), plan, recent workouts and progress checks go to Google Gemini (or OpenRouter and its model host when Gemini is busy), only when you tap Send, Build, Update or save a progress check. Off: the coach sees only what you type, and the built-in planner makes your plan.</span></label>`;
+const shareBox=()=>AI.mode==='local'?'':`<label class="row" style="gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" class="sharechk" ${D.set.share?'checked':''} style="flex:none;margin-top:2px"><span class="small"><b>Share my details with the online coach.</b> Your profile (age, height, weight, health conditions, goals, schedule), plan, recent workouts and progress checks go to OpenAI if you saved that key, otherwise Google Gemini (or OpenRouter and its model host when Gemini is busy), only when you tap Send, Build, Update or save a progress check. Off: the coach sees only what you type, and the built-in planner makes your plan.</span></label>`;
 const aiReady=()=>AI.mode==='claude'||AI.mode==='local'||(AI.mode==='api'&&hasKey());
 const ids=a=>a.map(x=>x[0]).join(', ');
 const CHAT_RULES=AI_RULES+`
@@ -1745,25 +1772,28 @@ function keySteps(){return`<p class="small"><b>Gemini key (main, free):</b></p><
 <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with your Google account.</li>
 <li>Tap <b>Create API key</b> (accept the terms if asked) and copy the key. It starts with AIza.</li>
 <li>Paste it below and tap <b>Save keys</b>. Don't turn on billing, and it stays free.</li></ol>
+<p class="small"><b>OpenAI key (optional, paid, fastest):</b> if you have OpenAI credit, open <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>, tap <b>Create new secret key</b> and copy it (starts with sk-). The coach then uses OpenAI first and only falls back to the free keys if it fails. Set a monthly limit in OpenAI's billing settings if you want a hard cap.</p>
 <p class="small"><b>OpenRouter key (backup, optional, free):</b> sign in at <a href="https://openrouter.ai" target="_blank" rel="noopener">openrouter.ai</a>, open <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Settings › Keys</a>, tap <b>Create API key</b> and copy it (starts with sk-or-).</p>
 <p class="muted small">Free limits: Gemini allows a set number of requests a minute and a day for each model (see aistudio.google.com/rate-limit); its daily count resets at 1:30 PM India time. OpenRouter allows 50 a day, reset at 5:30 AM India time.</p>`}
-function keyForm(){return`<div class="field"><label for="gmkey">Gemini key</label><input id="gmkey" type="password" autocomplete="off" placeholder="AIza..." value="${esc(D.set.gmKey||'')}"></div>
+function keyForm(){return`<div class="field"><label for="oakey">OpenAI key (paid, used first)</label><input id="oakey" type="password" autocomplete="off" placeholder="sk-..." value="${esc(D.set.oaKey||'')}"></div>
+<div class="field"><label for="gmkey">Gemini key (free backup)</label><input id="gmkey" type="password" autocomplete="off" placeholder="AIza..." value="${esc(D.set.gmKey||'')}"></div>
 <div class="field"><label for="orkey">OpenRouter key (backup)</label><input id="orkey" type="password" autocomplete="off" placeholder="sk-or-..." value="${esc(D.set.orKey||'')}"></div>
 ${shareBox()}
 <div class="row"><button class="pri" id="orsave" type="button">Save keys</button><button class="ghost" id="ortest" type="button">Test</button>${hasKey()?'<button class="ghost" id="ordel" type="button">Remove keys</button>':''}</div><p id="oro" class="small muted"></p>
-<p class="muted small">You enter each key once. It's saved only in this phone's browser storage, never in the app's code or on GitHub. Test sends only the word “OK”, nothing about you. On Google's free tier, Google may use what you send to improve its products and people may review it, and free OpenRouter hosts may keep it too, so don't type anything you wouldn't want stored.</p>`}
+<p class="muted small">You enter each key once. It's saved only in this phone's browser storage, never in the app's code or on GitHub. Test sends only the word “OK”, nothing about you. With an OpenAI key, each request uses a little of your OpenAI credit (roughly a cent or less per chat or plan), and OpenAI doesn't train on API data by default. On Google's free tier, Google may use what you send to improve its products and people may review it, and free OpenRouter hosts may keep it too, so don't type anything you wouldn't want stored.</p>`}
 function bindShare(){app.querySelectorAll('.sharechk').forEach(c=>c.addEventListener('change',()=>{D.set.share=c.checked;save();app.querySelectorAll('.sharechk').forEach(o=>o.checked=c.checked)}))}
 function bindKeyForm(after){
   bindShare();
   const b=$('#orsave');if(!b)return;
-  const grab=()=>{D.set.gmKey=$('#gmkey').value.trim();D.set.orKey=$('#orkey').value.trim();save();GM_MODELS=null};
+  const grab=()=>{D.set.oaKey=$('#oakey').value.trim();D.set.gmKey=$('#gmkey').value.trim();D.set.orKey=$('#orkey').value.trim();save();GM_MODELS=null;OA_IDS=null};
   b.addEventListener('click',()=>{grab();$('#oro').textContent=hasKey()?'Saved.':'Removed.';after&&after()});
-  if($('#ordel'))$('#ordel').addEventListener('click',()=>{delete D.set.orKey;delete D.set.gmKey;save();after&&after()});
+  if($('#ordel'))$('#ordel').addEventListener('click',()=>{delete D.set.orKey;delete D.set.gmKey;delete D.set.oaKey;save();after&&after()});
   $('#ortest').addEventListener('click',async()=>{const o=$('#oro');grab();o.textContent='Testing…';
     const m0=AI.mode;AI.mode='api';const out=[];
-    for(const [k,name,only] of [['gmKey','Gemini','gm'],['orKey','OpenRouter','or']]){if(!(D.set[k]||'').trim())continue;
+    const keys=[['oaKey','OpenAI','oa'],['gmKey','Gemini','gm'],['orKey','OpenRouter','or']].filter(([k])=>(D.set[k]||'').trim());
+    for(const [k,name,only] of keys){
       try{const r=await askAI([{role:'user',content:'Reply with the single word OK.'}],null,{noSearch:true,noContext:true,rules:'Connection test. Reply with the single word OK.',max:300,only});out.push(name+': working ('+r.model.replace(/:free$/,'')+').')}catch(e){out.push(name+': '+aiErr(e))}
-      o.textContent=out.join(' ')+(out.length<2&&D.set.gmKey&&D.set.orKey?' Testing the next one…':'')}
+      o.textContent=out.join(' ')+(out.length<keys.length?' Testing the next one…':'')}
     if(!out.length)o.textContent='Paste a key first.';AI.mode=m0});
 }
 function keyCard(title,why){
@@ -1818,6 +1848,8 @@ async function coachAsk(q){
 function aiErr(e){const m=(e&&(e.message||e.code))||String(e)||'Something went wrong.',st=e&&e.status;
   if(e&&e.code==='noshare')return'Your coach can only design your plan if you let it see your details. Tick “Share my details with the online coach” in Settings › AI coach.';
   if(e&&e.code==='nokey')return'Add your free Gemini key first (Settings › AI coach).';
+  if(e&&e.oa)return'OpenAI didn’t accept the key. Copy it again from platform.openai.com/api-keys and save it.';
+  if(e&&e.oaquota)return'Your OpenAI credit has run out. Top up at platform.openai.com/settings/organization/billing, or add a free Gemini key as a backup.';
   if(e&&e.gm)return'Google didn’t accept the Gemini key. Copy it again from aistudio.google.com/apikey and save it.';
   if(e&&e.gmregion)return'Google says the free Gemini API isn’t available where you are. Add an OpenRouter key as the backup.';
   if(e&&e.all&&!e.daily)return`All ${e.tried||''} free models are busy or out of today’s free requests. Wait a minute and try again${D.set.orKey?'':', or add an OpenRouter key as a backup in Settings'}.`;
