@@ -165,6 +165,9 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;alig
 .pbar{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--work)}
 .nudge{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;color:var(--ink);text-decoration:none;margin:10px 0;font-size:16px;line-height:1.3}
 .nudge .ic{width:36px;height:36px;border-radius:18px;background:var(--card2);display:flex;align-items:center;justify-content:center;flex:none}
+.spk{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;align-items:end;height:44px;margin-top:6px}.spk i{display:block;background:var(--work);border-radius:2px}.spk i.e{background:var(--line);height:4px}
+.rc .chip span{border-color:var(--line);background:transparent}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .rowl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .rowl a{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none}
 .rowl .dn{font-family:var(--hd);font-weight:900;font-size:18px;width:40px;color:var(--mute);text-transform:uppercase}
@@ -418,7 +421,7 @@ const PEP_SAFE=['Breathe out as you work. Never hold your breath.','Gentle lift 
 const KEY='wta.v1';
 let D={profile:null,plan:null,log:[],custom:[],adj:{},checks:[],pending:null,set:{voice:true,beep:true,duck:false,rate:1,prep:10}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)D=Object.assign(D,s,{set:Object.assign(D.set,s.set||{})})}catch(e){}
-D.custom=D.custom||[];D.adj=D.adj||{};D.checks=D.checks||[];D.videos=D.videos||{};regVideos();
+D.custom=D.custom||[];D.adj=D.adj||{};D.checks=D.checks||[];D.videos=D.videos||{};D.health=D.health||{};regVideos();
 // Drop any exercise this version doesn't know (an old save or a bad reply), so no screen breaks on it.
 (()=>{const ok=id=>!!EX[id],fix=s=>{if(!s)return;s.items=(s.items||[]).filter(it=>it&&ok(it.id));s.warm=(s.warm||[]).filter(ok);s.cool=(s.cool||[]).filter(ok)};if(D.plan&&D.plan.sessions){D.plan.sessions.forEach(fix);D.plan.sessions=D.plan.sessions.filter(s=>s.items.length)}if(D.proposal&&D.proposal.sessions){D.proposal.sessions.forEach(fix);D.proposal.sessions=D.proposal.sessions.filter(s=>s.items.length)}D.custom.forEach(c=>{if(c.items)c.items=c.items.filter(it=>it&&ok(it.id))})})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
@@ -710,11 +713,11 @@ function copyToCustom(s0){
 /* ---------- views ---------- */
 const app=$('#app');
 let ED=null; // custom workout being edited
-const VIEWS=()=>({plan:vPlan,w:vWorkout,coach:vCoach,custom:vCustom,history:vHist,setup:vAbout,intake:vIntake,form:vSetup,settings:vSettings,check:vCheck});
+const VIEWS=()=>({health:vHealth,plan:vPlan,w:vWorkout,coach:vCoach,custom:vCustom,history:vHist,setup:vAbout,intake:vIntake,form:vSetup,settings:vSettings,check:vCheck});
 function viewName(){let v=(location.hash||'').slice(1).split('/')[0]||(D.plan||AI.planning?'plan':'setup');if((v==='plan'||v==='w')&&!D.plan&&!AI.planning)v='setup';return v}
 function route(){
   const v=viewName();
-  const tab={check:'history',intake:'setup',form:'setup',settings:'setup',custom:'plan',w:'plan'}[v]||v;
+  const tab={health:'history',check:'history',intake:'setup',form:'setup',settings:'setup',custom:'plan',w:'plan'}[v]||v;
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
   (VIEWS()[v]||vPlan)();
   window.scrollTo(0,0);
@@ -908,6 +911,7 @@ ${nx?`<div class="big"><div class="top">${bodyMap(cats)}<div style="display:flex
 <a class="tile" href="${te.length?'#w/'+te[0].key:'#plan'}"><div class="k">Tomorrow</div><div class="v">${te.length?esc(te[0].s.title):'Rest day'}</div><div class="small" style="color:var(--rest)">${te.length?estMin(te[0].s)+' min':'Easy 20-min walk'}</div></a>
 <a class="tile" href="#history"><div class="k">This week</div><div class="n">${wd} <span class="small muted">of ${wp} done</span></div><div class="pbar"><i style="width:${Math.min(100,wp?wd/wp*100:0).toFixed(0)}%"></i></div></a>
 </div>
+${readiness()?`<a class="nudge" href="#health" style="border-color:var(--rest)"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--rest)" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg></span><span>${esc(readiness())}</span></a>`:''}
 ${nudge?`<a class="nudge" href="${checkDue()&&!(D.coachMsg&&D.coachMsg.length)?'#check':D.pending&&!(D.coachMsg&&D.coachMsg.length)?'#history':'#coach'}"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--work)" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span><b>Coach:</b> ${esc(nudge)}</span></a>`:''}
 ${D.coachMsg&&D.coachMsg.length>1?`<div class="coach"><h3>Coach update</h3><ul>${D.coachMsg.slice(1).map(m=>`<li>${esc(m)}</li>`).join('')}</ul><div class="row"><button class="ghost" id="cmok">Got it</button></div></div>`:D.coachMsg?'<div class="row"><button class="ghost" id="cmok" style="min-height:36px;font-size:14px">Dismiss coach note</button></div>':''}
 ${keyCard('Turn on your AI coach','Your plan was made by the built-in planner. Add a free key and your coach will design it around you, explain it, and adjust it as you progress.')}
@@ -1163,6 +1167,94 @@ function recapLine(done,plan,diff){
   if(done>=plan)return`Every session done this week. ${diff>0?'You did more sets than last week, so I’ll keep progressing you.':'Brilliant consistency, that’s what drives results.'}`;
   return`${done} of ${plan} done so far. ${plan-done===1?'One more':'A few more'} to complete the week${diff>0?', and you’re already ahead of last week’s sets':''}.`;
 }
+// ---------- Health stats: quick log + Apple Health shortcut (Garmin Connect writes to Apple Health) ----------
+// Everything stays in this phone's storage. The coach only sees it when sharing is on (coachContext).
+const HK=[['sleep','Sleep','h',0,16,1],['rhr','Resting heart rate','bpm',30,150,0],['steps','Steps','',0,100000,0],['weight','Weight','kg',25,300,1],['kcal','Active energy','kcal',0,8000,0],['energy','Energy','/5',1,5,0]];
+const HKL=Object.fromEntries(HK.map(h=>[h[0],h]));
+const hNum=v=>{const m=String(v==null?'':v).replace(/(\d),(\d{3})(?!\d)/g,'$1$2').replace(/(\d),(\d)/g,'$1.$2').match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN};
+// Reads "steps=8123&rhr=61 count/min&sleep=452 min&weight=68.2 kg", in any order, with units or not.
+function parseHK(text){
+  const out={},t=String(text||'').slice(0,3000),re=/\b(steps|rhr|sleep|weight|kcal|energy|date)\s*[=:]\s*([^&\n;|]+)/gi;let m;
+  while((m=re.exec(t))){const k=m[1].toLowerCase(),raw=m[2].trim();
+    if(k==='date'){const d=raw.slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(d))out.date=d;continue}
+    let v=hNum(raw);if(isNaN(v)||k in out)continue;
+    if(k==='sleep'){if(/sec|\bs\b/i.test(raw)||v>1440)v/=3600;else if(/min/i.test(raw)||v>16)v/=60}
+    if(k==='weight'&&/lb/i.test(raw))v*=0.4536;
+    out[k]=v}
+  return out;
+}
+function hClean(o){const r={};HK.forEach(([k,,,lo,hi,dp])=>{const v=o[k];if(typeof v==='number'&&isFinite(v)&&v>=lo&&v<=hi)r[k]=+v.toFixed(dp)});return r}
+function hSave(date,vals,src){const c=hClean(vals);if(!Object.keys(c).length)return 0;D.health=D.health||{};D.health[date]=Object.assign({},D.health[date],c,{src});save();return Object.keys(c).length}
+const hDays=n=>{const t=localDate();return Array.from({length:n},(_,i)=>addDays(t,i-n+1))};
+const hGet=(d,k)=>D.health&&D.health[d]&&D.health[d][k];
+function hLatest(k,maxAge=3){for(const d of hDays(maxAge).reverse()){const v=hGet(d,k);if(v!=null)return{d,v}}return null}
+function hAvg(k,days){const v=days.map(d=>hGet(d,k)).filter(x=>x!=null);return v.length?{v:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null}
+const hFmt=(k,v)=>v==null?'–':k==='sleep'?`${Math.floor(v)}h ${String(Math.round((v%1)*60)).padStart(2,'0')}m`:k==='steps'?Math.round(v).toLocaleString():k==='weight'?v.toFixed(1):String(Math.round(v));
+// A gentle, rule-based nudge after poor sleep, a raised resting heart rate or low energy. Never changes the plan by itself.
+function readiness(){
+  const t=localDate(),why=[];
+  const sl=hGet(t,'sleep'),en=hGet(t,'energy'),r=hGet(t,'rhr');
+  const base=hAvg('rhr',hDays(15).slice(0,14));
+  if(sl!=null&&sl<6)why.push(`you slept ${hFmt('sleep',sl)}`);
+  if(r!=null&&base&&base.n>=4&&r>=base.v+7)why.push(`your resting heart rate is ${Math.round(r-base.v)} bpm above your usual`);
+  if(en!=null&&en<=2)why.push('your energy is low');
+  return why.length?`Take it easier today: ${why.length>1?why.slice(0,-1).join(', ')+' and '+why[why.length-1]:why[0]}. Keep effort around 5 to 6 out of 10, or drop a set. If you feel unwell, rest.`:'';
+}
+function healthCtx(short){
+  const ds=hDays(short?3:7).filter(d=>D.health&&D.health[d]);if(!ds.length)return'none';
+  return ds.map(d=>d+': '+HK.filter(([k])=>hGet(d,k)!=null).map(([k,l,u])=>`${l.toLowerCase()} ${hGet(d,k)}${u&&u!=='/5'?' '+u:u}`).join(', ')).join('; ');
+}
+function spark(k){const ds=hDays(14),vals=ds.map(d=>hGet(d,k)),got=vals.filter(v=>v!=null);if(!got.length)return'<p class="small muted" style="margin:4px 0 0">No data yet.</p>';
+  const lo=k==='weight'||k==='rhr'?Math.min(...got)-2:0,hi=Math.max(...got,lo+1);
+  return`<div class="spk" aria-hidden="true">${vals.map(v=>v==null?'<i class="e"></i>':`<i style="height:${Math.max(6,(v-lo)/(hi-lo)*100).toFixed(0)}%"></i>`).join('')}</div>`}
+function healthCard(){
+  const t=localDate(),has=D.health&&Object.keys(D.health).length;
+  const cell=k=>{const l=hLatest(k,k==='weight'?30:2);return`<div><b>${hFmt(k,l&&l.v)}${l&&HKL[k][2]&&k!=='steps'&&k!=='sleep'?`<span class="small muted"> ${HKL[k][2]}</span>`:''}</b><span>${HKL[k][1].replace('Resting heart rate','Resting HR')}</span></div>`};
+  return`<a class="rc" href="#health" style="display:block;color:inherit;text-decoration:none"><div class="row between"><h2>Health</h2><span class="small" style="color:var(--work);font-weight:800">${has?'Log or paste ›':'Set up ›'}</span></div>
+<div class="stats" style="margin-top:8px">${cell('sleep')}${cell('rhr')}${cell('steps')}</div>
+${has?'':'<p class="small muted" style="margin:6px 0 0">Bring in sleep, heart rate and steps from your Garmin through Apple Health, or log them yourself.</p>'}</a>`;
+}
+function vHealth(){
+  const t=localDate(),today=(D.health&&D.health[t])||{},rd=readiness();
+  const inp=(k,step,ph)=>`<div class="field"><label for="h_${k}">${HKL[k][1].replace('Resting heart rate','Resting HR')}${HKL[k][2]&&k!=='energy'?' ('+HKL[k][2]+')':''}</label><input id="h_${k}" inputmode="decimal" type="number" step="${step}" placeholder="${ph}" value="${today[k]!=null?today[k]:''}"></div>`;
+  app.innerHTML=`<div class="pg">
+<div class="row" style="flex-wrap:nowrap"><a class="back" href="#history" aria-label="Back to progress"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><p class="eyebrow m">Progress</p></div>
+<h1 class="hi" style="margin-top:12px">Health stats</h1>
+<p class="muted small">From your Garmin through Apple Health, or typed in. Saved only on this phone.</p>
+${rd?`<div class="warn small">${esc(rd)}</div>`:''}
+<div class="rc"><div class="row between"><h2>From Apple Health</h2></div>
+<p class="small" style="margin:6px 0 10px">Run your “Workout stats” shortcut, then tap Paste. It reads what the shortcut copied.</p>
+<button class="btn" id="hpaste" type="button">Paste from Apple Health</button>
+<details style="margin-top:8px"><summary class="small">Paste didn’t work? Paste here instead</summary><textarea id="htxt" rows="3" style="width:100%;margin-top:6px" placeholder="steps=8123&amp;rhr=61&amp;sleep=7.2&amp;weight=68.2"></textarea><button class="ghost" id="hgo" type="button">Add these stats</button></details>
+<p id="hmsg" class="small" role="status" style="margin:8px 0 0"></p></div>
+<div class="rc"><h2>Log today</h2><p class="small muted" style="margin:4px 0 8px">Fill in only what you know. Anything already pasted shows here.</p>
+<div class="grid2">${inp('sleep','0.1','7.5')}${inp('rhr','1','62')}${inp('steps','1','8000')}${inp('weight','0.1','68')}</div>
+<p class="small" style="margin:8px 0 4px"><b>Energy today</b></p>
+<div class="chips">${[1,2,3,4,5].map(n=>`<label class="chip"><input type="radio" name="h_energy" value="${n}" ${today.energy===n?'checked':''}><span>${n}${n===1?' low':n===5?' great':''}</span></label>`).join('')}</div>
+<button class="btn" id="hsave" type="button" style="margin-top:10px">Save today</button></div>
+<div class="rc"><h2>Last 14 days</h2>
+${['sleep','rhr','steps','weight'].map(k=>{const a=hAvg(k,hDays(7));return`<div style="margin-top:12px"><div class="row between small"><b>${HKL[k][1]}</b><span class="muted">${a?'7-day average '+hFmt(k,a.v)+(HKL[k][2]&&k!=='steps'&&k!=='sleep'?' '+HKL[k][2]:''):''}</span></div>${spark(k)}</div>`}).join('')}</div>
+<details class="coach" id="hsetup" ${D.health&&Object.keys(D.health).length?'':'open'}><summary><b>Set up the Apple Health shortcut (once, about 5 minutes)</b></summary>
+<ol class="small">
+<li>In the <b>Garmin Connect</b> app: <b>More › Settings › Connected Apps › Apple Health</b>, and turn on sharing for steps, heart rate, sleep and weight. In the Health app, allow Garmin Connect to write these.</li>
+<li>Open <b>Shortcuts</b>, tap <b>+</b>, and name it <b>Workout stats</b>.</li>
+<li><b>Steps:</b> add <b>Find Health Samples</b>: Type is Steps, Start Date is Today. Then add <b>Calculate Statistics</b>: Sum.</li>
+<li><b>Resting heart rate:</b> add <b>Find Health Samples</b>: Type is Resting Heart Rate, sorted by Start Date, Latest First, Limit 1.</li>
+<li><b>Sleep:</b> add <b>Find Health Samples</b>: Type is Sleep Analysis, Start Date is in the last 1 day, Value is not In Bed, Value is not Awake. Then <b>Get Details of Health Sample</b>: Duration, then <b>Calculate Statistics</b>: Sum.</li>
+<li><b>Weight</b> (optional): <b>Find Health Samples</b>: Type is Weight, Latest First, Limit 1.</li>
+<li>Add a <b>Text</b> action and type <code>steps=</code> then insert the steps result, then <code>&amp;rhr=</code> and the heart rate result, then <code>&amp;sleep=</code> and the sleep result, then <code>&amp;weight=</code> and the weight result.</li>
+<li>Add <b>Copy to Clipboard</b>. Done.</li>
+<li>Each morning (or after syncing your watch): run the shortcut, open this app, go to Progress › Health and tap <b>Paste from Apple Health</b>. Tip: add the shortcut to your Home Screen or Back Tap.</li></ol>
+<p class="small muted">Menus differ a little between iOS versions. Units are fine: the app reads hours, minutes or seconds for sleep and kg or lb for weight. Garmin-only scores (Body Battery, stress, HRV) don’t go to Apple Health, so they can’t come in this way. The shortcut and this app never send your data anywhere; the coach sees it only if you turn on sharing.</p></details>
+</div>`;
+  const msg=$('#hmsg'),take=(txt)=>{const v=parseHK(txt),d=v.date&&v.date<=t?v.date:t,n=hSave(d,v,'health');
+    if(!n){msg.textContent='I couldn’t find any stats in that. It should look like steps=8123&rhr=61&sleep=7.2.';return}
+    msg.textContent='Added '+HK.filter(([k])=>v[k]!=null&&hClean(v)[k]!=null).map(([k,l])=>l.toLowerCase()+' '+hFmt(k,hClean(v)[k])).join(', ')+(d===t?'':' for '+fmtDate(d))+'.';setTimeout(()=>rerender(vHealth),1400)};
+  $('#hpaste').addEventListener('click',async()=>{try{const txt=await navigator.clipboard.readText();take(txt)}catch(e){$('#hsetup').open=false;app.querySelector('details:not(#hsetup)').open=true;msg.textContent='Your phone didn’t allow pasting here. Long-press the box below, tap Paste, then Add these stats.'}});
+  $('#hgo').addEventListener('click',()=>take($('#htxt').value));
+  $('#hsave').addEventListener('click',()=>{const v={};['sleep','rhr','steps','weight'].forEach(k=>{const x=$('#h_'+k).value;if(x!=='')v[k]=hNum(x)});const e=app.querySelector('input[name=h_energy]:checked');if(e)v.energy=+e.value;
+    const n=hSave(t,v,'manual');msg.textContent='';$('#hsave').textContent=n?'Saved':'Nothing to save';setTimeout(()=>rerender(vHealth),900)});
+}
 function vHist(){
   const L=D.log.slice().reverse(),pd=D.pending;
   const tw=weekDone(0),lw=weekDone(1),done=tw.filter(l=>l.full!==false).length,plan=planned();
@@ -1179,6 +1271,7 @@ ${pd?`<div class="coach"><h3>Nice work on ${esc(pd.title)}.</h3><p>How did that 
 <div class="rc"><div class="row between"><span class="eyebrow">This week · ${esc(fmtDate(weekStart()))} to ${esc(fmtDate(addDays(weekStart(),6)))}</span>${D.plan?`<span class="small muted">Week ${weekInfo().w+1}, ${PHASES[weekInfo().bw][0]}</span>`:''}</div>
 <div class="stats" style="margin:10px 0 6px"><div><b>${done}<span class="small muted">/${plan}</span></b><span>workouts</span></div><div><b>${mins}</b><span>active minutes</span></div><div><b style="color:${diff>=0?'var(--rest)':'var(--ink)'}">${sl?(diff>=0?'+':'')+diff+'%':'–'}</b><span>sets vs last week</span></div></div>
 <p class="small" style="margin:0"><b>Coach:</b> ${esc(recapLine(done,plan,diff))}</p></div>
+${healthCard()}
 <div class="rc"><div class="row between"><h2>Sets per week</h2><span class="small muted">this week vs last</span></div>
 ${ks.length?`<div class="bars">${ks.map(k=>`<div class="br"><span>${esc(CATL[k]||k)}</span><span style="display:flex;flex-direction:column;gap:3px"><i style="width:${((ct[k]||0)/mx*100).toFixed(0)}%;background:var(--work)"></i><i style="width:${((cl[k]||0)/mx*100).toFixed(0)}%;background:#4A4942"></i></span><span style="text-align:right">${ct[k]||0}</span></div>`).join('')}</div>
 <div class="row small muted" style="gap:14px;margin-top:8px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--work)"></i> This week</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#4A4942"></i> Last week</span></div>`:'<p class="small muted">Finish a workout to see your sets by muscle group.</p>'}</div>
@@ -1331,7 +1424,8 @@ ${wi?`Programme week ${wi.w+1}, ${PHASES[wi.bw][0]} phase.`:''}
 PLAN:
 ${plan}
 RECENT WORKOUTS: ${log}
-PROGRESS CHECKS: ${chk}`;
+PROGRESS CHECKS: ${chk}
+HEALTH STATS (from Garmin via Apple Health or typed in; use them to adjust intensity, e.g. go easier after short sleep or a resting heart rate well above usual): ${healthCtx(short)}`;
 }
 const webgpuOk=()=>!!navigator.gpu;
 const modelId=()=>D.set.model||MODELS[0][0];
@@ -1446,7 +1540,7 @@ const plain=t=>String(t||'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#+\s*/gm,'
 function srcHtml(src){const s=(src||[]).filter(x=>safeUrl(x.url)).slice(0,6);return s.length?`<div class="src"><b>Sources</b>${s.map((x,i)=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">[${i+1}] ${esc(x.title||x.url)}</a>`).join('')}</div>`:''}
 /* ---------- AI planner: intake chat, plan design, revisions, plan chat ---------- */
 const shareOK=()=>AI.mode==='local'||!!D.set.share;
-const shareBox=()=>AI.mode==='local'?'':`<label class="row" style="gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" class="sharechk" ${D.set.share?'checked':''} style="flex:none;margin-top:2px"><span class="small"><b>Share my details with the online coach.</b> Your profile (age, height, weight, health conditions, goals, schedule), plan, recent workouts and progress checks go to OpenAI if you saved that key, otherwise Google Gemini (or OpenRouter and its model host when Gemini is busy), only when you tap Send, Build, Update or save a progress check. Off: the coach sees only what you type, and the built-in planner makes your plan.</span></label>`;
+const shareBox=()=>AI.mode==='local'?'':`<label class="row" style="gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" class="sharechk" ${D.set.share?'checked':''} style="flex:none;margin-top:2px"><span class="small"><b>Share my details with the online coach.</b> Your profile (age, height, weight, health conditions, goals, schedule), plan, recent workouts, progress checks and health stats go to OpenAI if you saved that key, otherwise Google Gemini (or OpenRouter and its model host when Gemini is busy), only when you tap Send, Build, Update or save a progress check. Off: the coach sees only what you type, and the built-in planner makes your plan.</span></label>`;
 const aiReady=()=>AI.mode==='claude'||AI.mode==='local'||(AI.mode==='api'&&hasKey());
 const ids=a=>a.map(x=>x[0]).join(', ');
 const CHAT_RULES=AI_RULES+`
@@ -1944,6 +2038,7 @@ function vAbout(){
 ${row('#form','Edit my details','Step-by-step questions')}
 ${row('#intake','Update by chatting','Tell the coach what’s changed')}
 ${row('#custom','My workouts','Build your own: exercises, reps, rounds')}
+${row('#health','Health stats','Sleep, heart rate, steps from Apple Health or typed in')}
 ${row('#check','Progress check','Every two weeks, adjusts your plan')}
 ${row('#settings','Settings','AI coach keys, voice, beeps, privacy')}
 </ul>

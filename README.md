@@ -31,6 +31,7 @@ The app is driven by an AI coach (free Google Gemini and open models, see setup 
 - **Talks to you**: spoken cues for each exercise and rest, "10 seconds left", "halfway", plus countdown beeps.
 - **Plays nicely with music**: cues mix over YouTube Music (or any music app) instead of stopping it.
 - **Form help**: every exercise has a one-line form cue plus links to an ACE Fitness guide and technique videos.
+- **Health stats**: sleep, resting heart rate, steps, weight and energy, brought in from your Garmin watch through Apple Health with a one-tap iPhone Shortcut (Garmin Connect › Connected Apps › Apple Health), or typed in. Shows 14-day trends, suggests an easier session after short sleep or a raised resting heart rate, and the coach uses them when sharing is on. Setup steps are in the app under Progress › Health. Garmin-only scores (Body Battery, stress, HRV) aren't shared to Apple Health, so they don't come in.
 - **History** of finished workouts. All data stays on your phone.
 
 ## Install on iPhone
